@@ -1,0 +1,3165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Energy Bill Intelligence Tool</title>
+  <style>
+    :root {
+      --navy: #1A2B4A;
+      --accent: #2563EB;
+      --success: #16A34A;
+      --warning: #F59E0B;
+      --danger: #DC2626;
+      --bg: #F0F4FA;
+      --surface: #FFFFFF;
+      --text: #172033;
+      --muted: #64748B;
+      --line: #D8E0EC;
+      --soft-blue: #EAF1FF;
+      --shadow: 0 18px 45px rgba(15, 23, 42, 0.10);
+      --shadow-soft: 0 8px 20px rgba(15, 23, 42, 0.06);
+      --radius: 8px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--text);
+      background:
+        linear-gradient(180deg, #E8EEF7 0%, var(--bg) 34%, #F7FAFF 100%);
+    }
+
+    button,
+    input,
+    select {
+      font: inherit;
+    }
+
+    .app-shell {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      padding: 20px;
+      gap: 14px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 14px 18px;
+      color: #fff;
+      background: linear-gradient(135deg, #10213C 0%, var(--navy) 58%, #213B66 100%);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .brand-mark {
+      display: grid;
+      place-items: center;
+      width: 42px;
+      height: 42px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 22px;
+      line-height: 1.1;
+      letter-spacing: 0;
+    }
+
+    .brand p {
+      margin: 2px 0 0;
+      color: #C9D7EF;
+      font-size: 13px;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 999px;
+      color: #EAF1FF;
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--success);
+      box-shadow: 0 0 0 4px rgba(22, 163, 74, 0.22);
+    }
+
+    .workspace {
+      flex: 1;
+      display: grid;
+      grid-template-columns: minmax(430px, 34%) minmax(440px, 43%) minmax(270px, 23%);
+      gap: 14px;
+      min-height: 0;
+    }
+
+    .panel {
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      background: rgba(255, 255, 255, 0.96);
+      border: 1px solid rgba(203, 213, 225, 0.86);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 13px 15px;
+      color: #fff;
+      background: #172846;
+      font-weight: 800;
+      letter-spacing: 0.01em;
+    }
+
+    .panel-kicker {
+      color: #C9D7EF;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .panel-body {
+      flex: 1;
+      min-height: 0;
+      overflow: auto;
+      padding: 14px;
+    }
+
+    .form-panel .panel-body {
+      display: grid;
+      grid-template-columns: 126px minmax(0, 1fr);
+      grid-template-rows: auto 1fr;
+      align-items: start;
+      gap: 12px;
+      padding-bottom: 18px;
+    }
+
+    .sample-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 13px;
+      grid-column: 1 / -1;
+    }
+
+    .workflow-tabs {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 6px;
+      position: sticky;
+      top: 14px;
+      z-index: 3;
+      padding: 8px;
+      margin: 0;
+      border: 1px solid #D8E0EC;
+      border-radius: var(--radius);
+      background: rgba(248, 250, 252, 0.96);
+      backdrop-filter: blur(8px);
+    }
+
+    .tab-button {
+      border: 0;
+      border-radius: 7px;
+      padding: 10px 8px;
+      color: #52627A;
+      background: transparent;
+      font-size: 12px;
+      font-weight: 900;
+      cursor: pointer;
+      text-align: left;
+      line-height: 1.2;
+    }
+
+    .tab-button.active {
+      color: #fff;
+      background: var(--navy);
+      box-shadow: var(--shadow-soft);
+    }
+
+    #billForm {
+      min-width: 0;
+    }
+
+    .secondary-button {
+      width: 100%;
+      border: 1px solid #C5D3E7;
+      background: #FFFFFF;
+      color: var(--navy);
+      border-radius: var(--radius);
+      padding: 10px 12px;
+      font-weight: 850;
+      cursor: pointer;
+      transition: border-color 160ms ease, background 160ms ease, transform 160ms ease;
+    }
+
+    .secondary-button:hover {
+      border-color: #8FAADC;
+      background: #F8FAFD;
+      transform: translateY(-1px);
+    }
+
+    fieldset {
+      margin: 0 0 14px;
+      padding: 13px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: #FFFFFF;
+      box-shadow: 0 3px 12px rgba(15, 23, 42, 0.035);
+    }
+
+    fieldset[hidden] {
+      display: none;
+    }
+
+    legend {
+      padding: 0 6px;
+      color: var(--navy);
+      font-size: 12px;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .form-grid {
+      display: grid;
+      gap: 10px;
+    }
+
+    .two-col {
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .field {
+      display: grid;
+      gap: 5px;
+      min-width: 0;
+    }
+
+    label {
+      color: #263751;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .label-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    input,
+    select,
+    textarea {
+      width: 100%;
+      min-height: 38px;
+      border: 1px solid #C6D1DF;
+      border-radius: 7px;
+      padding: 9px 10px;
+      background: #fff;
+      color: var(--text);
+      outline: none;
+      transition: border-color 160ms ease, box-shadow 160ms ease;
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    textarea {
+      min-height: 108px;
+      resize: vertical;
+      line-height: 1.45;
+    }
+
+    input.error,
+    select.error {
+      border-color: var(--danger);
+      box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.11);
+    }
+
+    .hint {
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1.35;
+    }
+
+    .provider-note {
+      padding: 9px 10px;
+      border: 1px solid #C9D7EA;
+      border-radius: 7px;
+      color: #334155;
+      background: #F8FAFC;
+      font-size: 11px;
+      line-height: 1.4;
+      font-weight: 700;
+    }
+
+    .field.hidden {
+      display: none;
+    }
+
+    .error-message {
+      min-height: 14px;
+      color: var(--danger);
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .tooltip {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 17px;
+      height: 17px;
+      border-radius: 999px;
+      color: #fff;
+      background: var(--navy);
+      font-size: 11px;
+      font-weight: 900;
+      cursor: help;
+      flex: 0 0 auto;
+    }
+
+    .tooltip::after {
+      content: attr(data-tip);
+      position: absolute;
+      z-index: 4;
+      left: 50%;
+      bottom: calc(100% + 9px);
+      width: 240px;
+      padding: 9px 10px;
+      color: #fff;
+      background: #0F172A;
+      border-radius: 7px;
+      font-size: 12px;
+      line-height: 1.35;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateX(-50%) translateY(4px);
+      transition: opacity 140ms ease, transform 140ms ease;
+    }
+
+    .tooltip:hover::after,
+    .tooltip:focus::after {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .toggle {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      padding: 3px;
+      border: 1px solid #CBD5E1;
+      border-radius: 8px;
+      background: #EEF4FC;
+    }
+
+    .toggle input {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      opacity: 0;
+    }
+
+    .toggle label {
+      display: grid;
+      place-items: center;
+      min-height: 32px;
+      border-radius: 6px;
+      color: #52627A;
+      cursor: pointer;
+      font-size: 13px;
+      transition: background 160ms ease, color 160ms ease, box-shadow 160ms ease;
+    }
+
+    .toggle input:checked + label {
+      color: var(--navy);
+      background: #fff;
+      box-shadow: 0 2px 8px rgba(26, 43, 74, 0.12);
+    }
+
+    .run-button {
+      width: 100%;
+      min-height: 48px;
+      border: 0;
+      border-radius: var(--radius);
+      color: #fff;
+      background: var(--accent);
+      font-size: 16px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 12px 24px rgba(37, 99, 235, 0.20);
+      transition: transform 160ms ease, filter 160ms ease;
+    }
+
+    .run-button:hover {
+      filter: brightness(1.03);
+      transform: translateY(-1px);
+    }
+
+    .run-button:disabled {
+      cursor: wait;
+      filter: grayscale(0.12);
+      opacity: 0.82;
+      transform: none;
+    }
+
+    .button-note {
+      margin: 8px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+      text-align: center;
+    }
+
+    .analysis-panel .panel-body {
+      background: linear-gradient(180deg, #FFFFFF 0%, #F8FAFD 100%);
+    }
+
+    .empty-state,
+    .loading-state {
+      min-height: 100%;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      color: var(--muted);
+      padding: 30px;
+    }
+
+    .empty-card,
+    .loading-card {
+      max-width: 520px;
+      display: grid;
+      gap: 12px;
+      justify-items: center;
+    }
+
+    .empty-icon {
+      display: grid;
+      place-items: center;
+      width: 64px;
+      height: 64px;
+      border-radius: 8px;
+      border: 1px solid #D8E0EC;
+      color: var(--navy);
+      background: #F8FAFC;
+      font-size: 13px;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+    }
+
+    .empty-card h2 {
+      margin: 0;
+      color: var(--navy);
+      font-size: 22px;
+      line-height: 1.2;
+    }
+
+    .empty-card p,
+    .loading-card p {
+      margin: 0;
+      line-height: 1.55;
+      max-width: 420px;
+    }
+
+    .pulse {
+      width: 52px;
+      height: 52px;
+      border-radius: 999px;
+      background: rgba(37, 99, 235, 0.18);
+      position: relative;
+      animation: pulse 1.2s ease-in-out infinite;
+    }
+
+    .pulse::before {
+      content: "";
+      position: absolute;
+      inset: 14px;
+      border-radius: inherit;
+      background: var(--accent);
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(0.95); opacity: 0.78; }
+      50% { transform: scale(1.08); opacity: 1; }
+    }
+
+    .results-stack {
+      display: grid;
+      gap: 12px;
+    }
+
+    .result-card,
+    .error-card {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: #fff;
+      box-shadow: var(--shadow-soft);
+      overflow: hidden;
+    }
+
+    .result-card h2,
+    .result-card h3,
+    .error-card h2 {
+      margin: 0;
+      padding: 11px 13px;
+      color: #fff;
+      background: var(--navy);
+      font-size: 14px;
+      line-height: 1.25;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+    }
+
+    .result-content,
+    .error-content {
+      padding: 13px;
+    }
+
+    .result-content p {
+      margin: 0 0 10px;
+      line-height: 1.55;
+    }
+
+    .result-content p:last-child {
+      margin-bottom: 0;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 4px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .badge.green,
+    .severity.low {
+      color: #0F6B31;
+      background: #DCFCE7;
+    }
+
+    .badge.yellow,
+    .severity.medium {
+      color: #8A5A00;
+      background: #FEF3C7;
+    }
+
+    .badge.red,
+    .severity.high {
+      color: #991B1B;
+      background: #FEE2E2;
+    }
+
+    .summary-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .summary-head strong {
+      color: var(--navy);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    th,
+    td {
+      padding: 9px 8px;
+      border-bottom: 1px solid #E4EAF3;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      color: var(--navy);
+      background: #F1F6FF;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .status-cell {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-weight: 800;
+    }
+
+    .dot {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      border-radius: 999px;
+      background: var(--success);
+    }
+
+    .dot.yellow {
+      background: var(--warning);
+    }
+
+    .dot.red {
+      background: var(--danger);
+    }
+
+    .anomaly-list,
+    .savings-list {
+      display: grid;
+      gap: 10px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      counter-reset: item;
+    }
+
+    .anomaly-list li,
+    .savings-list li {
+      counter-increment: item;
+      border: 1px solid #E4EAF3;
+      border-radius: 8px;
+      padding: 11px;
+      background: #FBFDFF;
+    }
+
+    .anomaly-list li::before,
+    .savings-list li::before {
+      content: counter(item);
+      display: inline-grid;
+      place-items: center;
+      width: 22px;
+      height: 22px;
+      margin-right: 8px;
+      border-radius: 999px;
+      color: #fff;
+      background: var(--navy);
+      font-size: 12px;
+      font-weight: 900;
+    }
+
+    .item-title {
+      color: var(--navy);
+      font-weight: 900;
+    }
+
+    .meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 7px;
+      margin-bottom: 7px;
+    }
+
+    .impact {
+      color: var(--navy);
+      font-weight: 900;
+    }
+
+    .comparison-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(110px, 1fr));
+      gap: 9px;
+    }
+
+    .compare-tile {
+      border: 1px solid #E4EAF3;
+      border-radius: 8px;
+      padding: 10px;
+      background: #FBFDFF;
+    }
+
+    .compare-label {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .compare-value {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      margin-top: 5px;
+      font-size: 22px;
+      font-weight: 900;
+    }
+
+    .positive {
+      color: var(--danger);
+    }
+
+    .negative {
+      color: var(--success);
+    }
+
+    .copy-button,
+    .retry-button {
+      border: 0;
+      border-radius: var(--radius);
+      padding: 10px 13px;
+      color: #fff;
+      background: var(--accent);
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .copy-row {
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .copy-status {
+      color: var(--success);
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .metrics-grid {
+      display: grid;
+      gap: 10px;
+    }
+
+    .metric-card {
+      border: 1px solid var(--line);
+      border-left: 4px solid var(--accent);
+      border-radius: var(--radius);
+      padding: 11px;
+      background: #fff;
+      box-shadow: var(--shadow-soft);
+    }
+
+    .metric-card.good {
+      border-left-color: var(--success);
+    }
+
+    .metric-card.warn {
+      border-left-color: var(--warning);
+    }
+
+    .metric-card.bad {
+      border-left-color: var(--danger);
+    }
+
+    .metric-label {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .metric-value {
+      margin-top: 5px;
+      color: var(--navy);
+      font-size: 25px;
+      line-height: 1.1;
+      font-weight: 900;
+      overflow-wrap: anywhere;
+    }
+
+    .metric-foot {
+      margin-top: 6px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.35;
+      font-weight: 700;
+    }
+
+    .visual-stack {
+      display: grid;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .chart-card {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 11px;
+      background: #fff;
+      box-shadow: var(--shadow-soft);
+    }
+
+    .chart-card canvas {
+      display: block;
+      width: 100%;
+      height: 132px;
+      margin-top: 8px;
+      border-radius: 6px;
+      background: #F8FAFC;
+    }
+
+    .chart-caption {
+      margin-top: 7px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.35;
+      font-weight: 700;
+    }
+
+    .inline-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .file-list {
+      display: grid;
+      gap: 6px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      color: #334155;
+      font-size: 12px;
+    }
+
+    .file-list li {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 8px;
+      border: 1px solid #E4EAF3;
+      border-radius: 6px;
+      background: #F8FAFC;
+    }
+
+    .checkbox-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px;
+      border: 1px solid #E4EAF3;
+      border-radius: 7px;
+      background: #fff;
+      color: #334155;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .check-row input {
+      width: auto;
+      min-height: auto;
+    }
+
+    .export-status {
+      min-height: 16px;
+      color: var(--success);
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .benchmarks {
+      margin-top: 14px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      overflow: hidden;
+      background: #fff;
+    }
+
+    .benchmarks h3 {
+      margin: 0;
+      padding: 10px 11px;
+      color: #fff;
+      background: var(--navy);
+      font-size: 12px;
+      letter-spacing: 0.05em;
+    }
+
+    .benchmarks table {
+      font-size: 12px;
+    }
+
+    .location-intel {
+      margin-top: 14px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: #fff;
+      box-shadow: var(--shadow-soft);
+      overflow: hidden;
+    }
+
+    .location-intel h3 {
+      margin: 0;
+      padding: 10px 11px;
+      color: #fff;
+      background: #172846;
+      font-size: 12px;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    .intel-body {
+      display: grid;
+      gap: 9px;
+      padding: 11px;
+      color: #334155;
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .intel-value {
+      color: var(--navy);
+      font-size: 20px;
+      font-weight: 900;
+    }
+
+    .intel-list {
+      margin: 0;
+      padding-left: 18px;
+    }
+
+    .benchmarks th,
+    .benchmarks td {
+      padding: 8px 10px;
+    }
+
+    footer {
+      color: #52627A;
+      text-align: center;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    @media (max-width: 1180px) {
+      .workspace {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .metrics-panel {
+        grid-column: 1 / -1;
+      }
+
+      .form-panel .panel-body {
+        grid-template-columns: 118px minmax(0, 1fr);
+      }
+
+      .metrics-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    @media (max-width: 820px) {
+      .app-shell {
+        padding: 10px;
+      }
+
+      .topbar {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .brand h1 {
+        font-size: 19px;
+      }
+
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+
+      .panel {
+        min-height: 520px;
+      }
+
+      .form-panel .panel-body {
+        display: block;
+      }
+
+      .workflow-tabs {
+        grid-template-columns: repeat(3, 1fr);
+        position: static;
+        margin-bottom: 12px;
+      }
+
+      .tab-button {
+        text-align: center;
+      }
+
+      .metrics-grid,
+      .comparison-grid,
+      .two-col,
+      .sample-row,
+      .inline-actions,
+      .checkbox-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">EBI</div>
+        <div>
+          <h1>Energy Bill Intelligence Tool</h1>
+          <p>Commercial bill review, anomaly screening, and client-ready recommendations</p>
+        </div>
+      </div>
+      <div class="status-pill"><span class="status-dot" aria-hidden="true"></span> Live metric engine active</div>
+    </header>
+
+    <section class="workspace" aria-label="Energy bill intelligence workspace">
+      <aside class="panel form-panel" aria-labelledby="bill-entry-title">
+        <div class="panel-header" id="bill-entry-title"><span>Input Workspace</span><span class="panel-kicker">Core → Context → Export</span></div>
+        <div class="panel-body">
+          <div class="sample-row">
+            <button class="secondary-button" type="button" id="loadSample">Load Sample Bill</button>
+            <button class="secondary-button" type="button" id="clearEntries">Clear Entries</button>
+          </div>
+          <div class="workflow-tabs" role="tablist" aria-label="Bill entry workflow">
+            <button class="tab-button active" type="button" data-form-view="core">Core Inputs</button>
+            <button class="tab-button" type="button" data-form-view="advanced">Advanced Context</button>
+            <button class="tab-button" type="button" data-form-view="export">Export</button>
+          </div>
+
+          <form id="billForm" action="javascript:void(0)" novalidate>
+            <fieldset data-form-group="core">
+              <legend>API Access</legend>
+              <div class="form-grid">
+                <div class="field">
+                  <label for="analysisProvider">Analysis Provider</label>
+                  <select id="analysisProvider" name="analysisProvider">
+                    <option value="demo">Demo Mode - local rules, no key</option>
+                    <option value="anthropic">Anthropic Claude</option>
+                    <option value="openai">OpenAI</option>
+                    <option value="openrouter">OpenRouter</option>
+                    <option value="custom">Custom OpenAI-compatible</option>
+                  </select>
+                </div>
+                <div class="field" id="apiKeyField">
+                  <label for="apiKey">API Key</label>
+                  <input id="apiKey" name="apiKey" type="password" placeholder="Enter provider API key" autocomplete="off">
+                  <div class="hint">Stored only in this browser session. Demo Mode does not require a key.</div>
+                </div>
+                <div class="field" id="modelField">
+                  <label for="modelName">Model</label>
+                  <input id="modelName" name="modelName" type="text" value="claude-sonnet-4-20250514">
+                </div>
+                <div class="field" id="endpointField">
+                  <label for="apiEndpoint">Endpoint</label>
+                  <input id="apiEndpoint" name="apiEndpoint" type="text" value="https://api.anthropic.com/v1/messages">
+                </div>
+                <div class="provider-note" id="providerNote">Demo mode runs entirely in this page using local analysis rules. Select a provider for live model output.</div>
+              </div>
+            </fieldset>
+
+            <fieldset data-form-group="core">
+              <legend>Client Information</legend>
+              <div class="form-grid">
+                <div class="field">
+                  <label for="clientName">Client Name</label>
+                  <input id="clientName" name="clientName" type="text" data-required="true" autocomplete="organization">
+                  <div class="error-message" data-error-for="clientName"></div>
+                </div>
+                <div class="field">
+                  <label for="businessType">Business Type</label>
+                  <select id="businessType" name="businessType" data-required="true">
+                    <option value="">Select business type</option>
+                    <option>Restaurant</option>
+                    <option>Retail</option>
+                    <option>Office</option>
+                    <option>Manufacturing</option>
+                    <option>Healthcare</option>
+                    <option>Warehouse</option>
+                    <option>Hotel</option>
+                    <option>Other</option>
+                  </select>
+                  <div class="error-message" data-error-for="businessType"></div>
+                </div>
+                <div class="field">
+                  <label for="locationState">Location / State</label>
+                  <input id="locationState" name="locationState" type="text" autocomplete="address-level1">
+                </div>
+                <div class="field">
+                  <label for="employees">Number of Employees</label>
+                  <input id="employees" name="employees" type="text" inputmode="numeric" data-number>
+                </div>
+              </div>
+            </fieldset>
+
+            <fieldset data-form-group="core">
+              <legend>Operating Profile</legend>
+              <div class="form-grid two-col">
+                <div class="field">
+                  <label for="facilitySize">Facility Size (sq ft)</label>
+                  <input id="facilitySize" name="facilitySize" type="text" inputmode="numeric" data-number>
+                </div>
+                <div class="field">
+                  <label for="operatingDays">Operating Days / Week</label>
+                  <input id="operatingDays" name="operatingDays" type="text" inputmode="numeric" data-number>
+                </div>
+                <div class="field">
+                  <label for="dailyHours">Average Daily Operating Hours</label>
+                  <input id="dailyHours" name="dailyHours" type="text" inputmode="decimal" data-number>
+                </div>
+                <div class="field">
+                  <label for="loadProfile">Primary Load Profile</label>
+                  <select id="loadProfile" name="loadProfile">
+                    <option>Mixed commercial load</option>
+                    <option>HVAC-heavy</option>
+                    <option>Refrigeration-heavy</option>
+                    <option>Lighting-heavy</option>
+                    <option>Process / equipment-heavy</option>
+                    <option>24/7 operations</option>
+                  </select>
+                </div>
+              </div>
+            </fieldset>
+
+            <fieldset data-form-group="advanced">
+              <legend>Company Reference Library <span class="hint">(optional)</span></legend>
+              <div class="form-grid">
+                <div class="inline-actions">
+                  <label class="secondary-button" for="companyDocs">Upload Reference Files</label>
+                  <button class="secondary-button" type="button" id="clearCompanyDocs">Clear Library</button>
+                </div>
+                <input class="sr-only" id="companyDocs" name="companyDocs" type="file" multiple accept=".txt,.csv,.json,.md,.html,.htm,text/plain,text/csv,application/json,text/markdown,text/html">
+                <ul class="file-list" id="companyFileList">
+                  <li><span>No company files loaded</span><span>Optional</span></li>
+                </ul>
+                <div class="field">
+                  <label for="companyKnowledge">Company-Specific Guidance</label>
+                  <textarea id="companyKnowledge" name="companyKnowledge" placeholder="Paste preferred recommendation language, audit checklist items, utility program notes, client reporting standards, excluded measures, or company-specific assumptions."></textarea>
+                  <div class="hint">Readable uploads are appended here and included in AI prompts and Excel exports. PDF/DOCX parsing requires a backend, so this single-file version lists unsupported files safely.</div>
+                </div>
+              </div>
+            </fieldset>
+
+            <fieldset data-form-group="core">
+              <legend>Current Bill Details</legend>
+              <div class="form-grid two-col">
+                <div class="field">
+                  <label for="billingMonth">Month</label>
+                  <select id="billingMonth" name="billingMonth"></select>
+                </div>
+                <div class="field">
+                  <label for="billingYear">Year</label>
+                  <select id="billingYear" name="billingYear"></select>
+                </div>
+                <div class="field">
+                  <label for="totalBill">Total Bill Amount ($)</label>
+                  <input id="totalBill" name="totalBill" type="text" inputmode="decimal" data-number data-required="true">
+                  <div class="error-message" data-error-for="totalBill"></div>
+                </div>
+                <div class="field">
+                  <label for="totalKwh">Total kWh Used</label>
+                  <input id="totalKwh" name="totalKwh" type="text" inputmode="decimal" data-number data-required="true">
+                  <div class="error-message" data-error-for="totalKwh"></div>
+                </div>
+                <div class="field">
+                  <div class="label-row">
+                    <label for="peakDemand">Peak Demand (kW)</label>
+                    <span class="tooltip" tabindex="0" data-tip="The highest 15-minute average power draw recorded this month">?</span>
+                  </div>
+                  <input id="peakDemand" name="peakDemand" type="text" inputmode="decimal" data-number>
+                </div>
+                <div class="field">
+                  <label for="supplyCharge">Supply Charge ($)</label>
+                  <input id="supplyCharge" name="supplyCharge" type="text" inputmode="decimal" data-number>
+                </div>
+                <div class="field">
+                  <label for="deliveryCharge">Delivery Charge ($)</label>
+                  <input id="deliveryCharge" name="deliveryCharge" type="text" inputmode="decimal" data-number>
+                </div>
+                <div class="field">
+                  <label for="taxesFees">Taxes and Fees ($)</label>
+                  <input id="taxesFees" name="taxesFees" type="text" inputmode="decimal" data-number>
+                </div>
+              </div>
+            </fieldset>
+
+            <fieldset data-form-group="core">
+              <legend>Prior Period for Comparison</legend>
+              <div class="form-grid">
+                <div class="field">
+                  <label for="priorMonthTotal">Prior Month Total ($)</label>
+                  <input id="priorMonthTotal" name="priorMonthTotal" type="text" inputmode="decimal" data-number>
+                </div>
+                <div class="field">
+                  <label for="priorMonthKwh">Prior Month kWh</label>
+                  <input id="priorMonthKwh" name="priorMonthKwh" type="text" inputmode="decimal" data-number>
+                </div>
+                <div class="field">
+                  <label for="sameMonthLastYearTotal">Same Month Last Year Total ($)</label>
+                  <input id="sameMonthLastYearTotal" name="sameMonthLastYearTotal" type="text" inputmode="decimal" data-number>
+                </div>
+              </div>
+            </fieldset>
+
+            <fieldset data-form-group="advanced">
+              <legend>12-Month History <span class="hint">(optional)</span></legend>
+              <div class="form-grid">
+                <div class="inline-actions">
+                  <button class="secondary-button" type="button" id="loadHistorySample">Load 12-Month History</button>
+                  <label class="secondary-button" for="historyCsv">Import CSV</label>
+                </div>
+                <input class="sr-only" id="historyCsv" name="historyCsv" type="file" accept=".csv,text/csv">
+                <div class="field">
+                  <label for="historyData">Monthly History</label>
+                  <textarea id="historyData" name="historyData" placeholder="Month, Total, kWh, Peak kW&#10;Sep 2025, 13980, 98200, 246&#10;Oct 2025, 14240, 100100, 252"></textarea>
+                  <div class="hint">Use one row per month. Columns: month, total cost, kWh, peak demand.</div>
+                </div>
+              </div>
+            </fieldset>
+
+            <fieldset data-form-group="advanced">
+              <legend>Utility Info</legend>
+              <div class="form-grid">
+                <div class="field">
+                  <label for="utilityProvider">Utility Provider</label>
+                  <input id="utilityProvider" name="utilityProvider" type="text">
+                </div>
+                <div class="field">
+                  <label for="ratePlan">Rate Plan / Tariff Code <span class="hint">(optional)</span></label>
+                  <input id="ratePlan" name="ratePlan" type="text">
+                </div>
+                <div class="form-grid two-col">
+                  <div class="field">
+                    <label for="supplierRate">Supplier Energy Rate ($/kWh)</label>
+                    <input id="supplierRate" name="supplierRate" type="text" inputmode="decimal" data-number>
+                  </div>
+                  <div class="field">
+                    <label for="demandRate">Demand Rate ($/kW)</label>
+                    <input id="demandRate" name="demandRate" type="text" inputmode="decimal" data-number>
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="contractEndDate">Supply Contract End Date</label>
+                  <input id="contractEndDate" name="contractEndDate" type="date">
+                </div>
+                <div class="field">
+                  <label for="contractNotes">Tariff / Contract Notes <span class="hint">(optional)</span></label>
+                  <textarea id="contractNotes" name="contractNotes" placeholder="Examples: fixed supply rate through December, demand ratchet language, TOU periods, early termination fee, broker fee, pass-through charges."></textarea>
+                </div>
+                <div class="field">
+                  <label>Is this a deregulated market?</label>
+                  <div class="toggle" role="radiogroup" aria-label="Deregulated market">
+                    <input type="radio" id="deregulatedYes" name="deregulatedMarket" value="Yes">
+                    <label for="deregulatedYes">Yes</label>
+                    <input type="radio" id="deregulatedNo" name="deregulatedMarket" value="No" checked>
+                    <label for="deregulatedNo">No</label>
+                  </div>
+                </div>
+              </div>
+            </fieldset>
+
+            <fieldset data-form-group="export">
+              <legend>Excel Export Settings</legend>
+              <div class="form-grid">
+                <div class="field">
+                  <label for="excelTitle">Workbook Title</label>
+                  <input id="excelTitle" name="excelTitle" type="text" value="Energy Bill Intelligence Summary">
+                </div>
+                <div class="form-grid two-col">
+                  <div class="field">
+                    <label for="preparedFor">Prepared For</label>
+                    <input id="preparedFor" name="preparedFor" type="text" placeholder="Client leadership, facility manager, CFO">
+                  </div>
+                  <div class="field">
+                    <label for="preparedBy">Prepared By</label>
+                    <input id="preparedBy" name="preparedBy" type="text" placeholder="Consultant or company name">
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="excelObjective">Decision / Presentation Objective</label>
+                  <select id="excelObjective" name="excelObjective">
+                    <option>Executive client summary</option>
+                    <option>Internal analyst review</option>
+                    <option>Sales proposal support</option>
+                    <option>Utility bill audit file</option>
+                    <option>Implementation planning</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label>Workbook Sections</label>
+                  <div class="checkbox-grid">
+                    <label class="check-row"><input type="checkbox" id="exportInputs" checked> Bill inputs</label>
+                    <label class="check-row"><input type="checkbox" id="exportMetrics" checked> Metrics</label>
+                    <label class="check-row"><input type="checkbox" id="exportHistory" checked> 12-month history</label>
+                    <label class="check-row"><input type="checkbox" id="exportAnalysis" checked> AI / demo report</label>
+                    <label class="check-row"><input type="checkbox" id="exportCompanyGuidance" checked> Company guidance</label>
+                    <label class="check-row"><input type="checkbox" id="exportActions" checked> Action tracker</label>
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="excelQuestions">Prompts / Questions to Address in Workbook</label>
+                  <textarea id="excelQuestions" name="excelQuestions" placeholder="Examples: prioritize low-cost measures, include CFO-ready savings framing, call out contract renewal risk, separate quick wins from capital projects."></textarea>
+                </div>
+                <button class="secondary-button" type="button" id="exportExcel">Export Presentable Excel Sheet</button>
+                <div class="export-status" id="exportStatus" aria-live="polite"></div>
+              </div>
+            </fieldset>
+
+            <button class="run-button" id="runAnalysis" type="submit">Run AI Analysis →</button>
+            <p class="button-note">Analysis powered by your selected provider · Results generated in seconds</p>
+          </form>
+        </div>
+      </aside>
+
+      <section class="panel analysis-panel" aria-labelledby="analysis-title">
+        <div class="panel-header" id="analysis-title"><span>AI Analysis Output</span></div>
+        <div class="panel-body" id="analysisPanel" tabindex="-1">
+          <div class="empty-state">
+            <div class="empty-card">
+              <div class="empty-icon" aria-hidden="true">REPORT</div>
+              <h2>Ready for Bill Review</h2>
+              <p>Enter bill details and click Run AI Analysis to generate your client-ready energy report.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <aside class="panel metrics-panel" aria-labelledby="metrics-title">
+        <div class="panel-header" id="metrics-title"><span>Key Metrics</span></div>
+        <div class="panel-body">
+          <div class="metrics-grid" id="metricsGrid">
+            <article class="metric-card" id="metricCostKwh">
+              <div class="metric-label">$/kWh</div>
+              <div class="metric-value" data-metric="costKwh">--</div>
+              <div class="metric-foot" data-metric-note="costKwh">Enter bill amount and kWh.</div>
+            </article>
+            <article class="metric-card" id="metricDemandShare">
+              <div class="metric-label">Demand % of Bill</div>
+              <div class="metric-value" data-metric="demandShare">--</div>
+              <div class="metric-foot" data-metric-note="demandShare">Uses delivery charge as demand-related proxy.</div>
+            </article>
+            <article class="metric-card" id="metricMom">
+              <div class="metric-label">vs Last Month</div>
+              <div class="metric-value" data-metric="mom">--</div>
+              <div class="metric-foot" data-metric-note="mom">Enter prior month total.</div>
+            </article>
+            <article class="metric-card" id="metricYoy">
+              <div class="metric-label">vs Same Month LY</div>
+              <div class="metric-value" data-metric="yoy">--</div>
+              <div class="metric-foot" data-metric-note="yoy">Enter same month last year total.</div>
+            </article>
+            <article class="metric-card" id="metricAnnual">
+              <div class="metric-label">Projected Annual Cost</div>
+              <div class="metric-value" data-metric="annual">--</div>
+              <div class="metric-foot" data-metric-note="annual">Current monthly bill multiplied by 12.</div>
+            </article>
+            <article class="metric-card" id="metricSavings">
+              <div class="metric-label">Savings Potential</div>
+              <div class="metric-value" data-metric="savings">Pending</div>
+              <div class="metric-foot" data-metric-note="savings">Run analysis to unlock AI-identified savings opportunities</div>
+            </article>
+          </div>
+
+          <section class="visual-stack" aria-label="Visual diagnostics">
+            <div class="chart-card">
+              <div class="metric-label">12-Month Cost Trend</div>
+              <canvas id="trendChart" width="360" height="150" aria-label="12-month cost trend chart"></canvas>
+              <div class="chart-caption" id="trendCaption">Load 12-month history to chart trend, seasonality, and outliers.</div>
+            </div>
+            <div class="chart-card">
+              <div class="metric-label">Current Bill Cost Mix</div>
+              <canvas id="mixChart" width="360" height="120" aria-label="Current bill cost mix chart"></canvas>
+              <div class="chart-caption" id="mixCaption">Supply, delivery, and taxes update as bill details change.</div>
+            </div>
+          </section>
+
+          <section class="location-intel" aria-labelledby="location-intel-title">
+            <h3 id="location-intel-title">LOCATION INTELLIGENCE</h3>
+            <div class="intel-body">
+              <div>
+                <div class="metric-label">State Commercial Benchmark</div>
+                <div class="intel-value" id="stateBenchmarkValue">Enter state</div>
+                <div class="hint" id="stateBenchmarkNote">Uses embedded EIA commercial electricity price reference data.</div>
+              </div>
+              <div>
+                <div class="metric-label">Local Review Priorities</div>
+                <ul class="intel-list" id="statePriorityList">
+                  <li>Enter a location to surface state and utility context.</li>
+                </ul>
+              </div>
+            </div>
+          </section>
+
+          <section class="benchmarks" aria-labelledby="benchmarks-title">
+            <h3 id="benchmarks-title">QUICK BENCHMARKS</h3>
+            <table>
+              <thead>
+                <tr>
+                  <th>Business Type</th>
+                  <th>Average Cost per kWh</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td>Restaurant</td><td>$0.12–$0.16/kWh</td></tr>
+                <tr><td>Retail</td><td>$0.11–$0.14/kWh</td></tr>
+                <tr><td>Office</td><td>$0.10–$0.13/kWh</td></tr>
+                <tr><td>Manufacturing</td><td>$0.07–$0.11/kWh</td></tr>
+                <tr><td>Healthcare</td><td>$0.11–$0.15/kWh</td></tr>
+                <tr><td>Warehouse</td><td>$0.08–$0.12/kWh</td></tr>
+                <tr><td>Hotel</td><td>$0.10–$0.14/kWh</td></tr>
+              </tbody>
+            </table>
+          </section>
+        </div>
+      </aside>
+    </section>
+
+    <footer>Energy Bill Intelligence Tool · Built for Commercial Energy Management · Multi-provider AI ready</footer>
+  </main>
+
+  <script>
+    const ANTHROPIC_VERSION = "2023-06-01";
+    const PROVIDER_DEFAULTS = {
+      demo: {
+        model: "local-demo-analysis",
+        endpoint: "",
+        note: "Demo mode runs entirely in this page using local analysis rules. Select a provider for live model output.",
+        needsKey: false,
+        needsEndpoint: false
+      },
+      anthropic: {
+        model: "claude-sonnet-4-20250514",
+        endpoint: "https://api.anthropic.com/v1/messages",
+        note: "Uses Anthropic Messages API. Browser calls require Anthropic's direct-browser-access header, which this app includes.",
+        needsKey: true,
+        needsEndpoint: true
+      },
+      openai: {
+        model: "gpt-4.1-mini",
+        endpoint: "https://api.openai.com/v1/chat/completions",
+        note: "Uses the OpenAI-compatible chat completions format. If your browser blocks direct calls, route through a backend proxy.",
+        needsKey: true,
+        needsEndpoint: true
+      },
+      openrouter: {
+        model: "openai/gpt-4.1-mini",
+        endpoint: "https://openrouter.ai/api/v1/chat/completions",
+        note: "Uses OpenRouter's OpenAI-compatible chat completions endpoint. Choose any model available in your OpenRouter account.",
+        needsKey: true,
+        needsEndpoint: true
+      },
+      custom: {
+        model: "gpt-4.1-mini",
+        endpoint: "https://your-gateway.example.com/v1/chat/completions",
+        note: "Use this for Azure-style gateways, LM Studio, vLLM, LiteLLM, corporate proxies, or any OpenAI-compatible chat endpoint.",
+        needsKey: false,
+        needsEndpoint: true
+      }
+    };
+
+    const form = document.getElementById("billForm");
+    const analysisPanel = document.getElementById("analysisPanel");
+    const runButton = document.getElementById("runAnalysis");
+    const loadingMessages = [
+      "Reading bill structure...",
+      "Benchmarking usage against industry averages...",
+      "Identifying cost anomalies...",
+      "Calculating savings opportunities...",
+      "Generating client recommendations..."
+    ];
+    let loadingInterval = null;
+    let lastReportText = "";
+    let activeApiKey = "";
+    let companyReferenceFiles = [];
+
+    if (window.location.search) {
+      try {
+        window.history.replaceState({}, document.title, window.location.href.split("?")[0]);
+      } catch {
+        // URL cleanup is cosmetic; the tool should still initialize if a browser blocks it.
+      }
+    }
+
+    const moneyFormatter = new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency: "USD",
+      maximumFractionDigits: 0
+    });
+
+    const decimalMoneyFormatter = new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency: "USD",
+      minimumFractionDigits: 3,
+      maximumFractionDigits: 3
+    });
+
+    const numberFormatter = new Intl.NumberFormat("en-US", {
+      maximumFractionDigits: 2
+    });
+
+    const benchmarkRanges = {
+      Restaurant: "$0.12–$0.16/kWh",
+      Retail: "$0.11–$0.14/kWh",
+      Office: "$0.10–$0.13/kWh",
+      Manufacturing: "$0.07–$0.11/kWh",
+      Healthcare: "$0.11–$0.15/kWh",
+      Warehouse: "$0.08–$0.12/kWh",
+      Hotel: "$0.10–$0.14/kWh",
+      Other: "Compare against similar commercial accounts"
+    };
+
+    const businessDefaults = {
+      Restaurant: { employees: 48, facilitySize: 6500, operatingDays: 7, dailyHours: 14, loadProfile: "Refrigeration-heavy" },
+      Retail: { employees: 24, facilitySize: 18000, operatingDays: 7, dailyHours: 11, loadProfile: "Lighting-heavy" },
+      Office: { employees: 85, facilitySize: 32000, operatingDays: 5, dailyHours: 10, loadProfile: "HVAC-heavy" },
+      Manufacturing: { employees: 120, facilitySize: 85000, operatingDays: 5, dailyHours: 16, loadProfile: "Process / equipment-heavy" },
+      Healthcare: { employees: 140, facilitySize: 46000, operatingDays: 7, dailyHours: 24, loadProfile: "24/7 operations" },
+      Warehouse: { employees: 36, facilitySize: 70000, operatingDays: 6, dailyHours: 12, loadProfile: "Lighting-heavy" },
+      Hotel: { employees: 75, facilitySize: 90000, operatingDays: 7, dailyHours: 24, loadProfile: "24/7 operations" },
+      Other: { employees: 35, facilitySize: 25000, operatingDays: 5, dailyHours: 10, loadProfile: "Mixed commercial load" }
+    };
+
+    const sampleHistory = `Month, Total, kWh, Peak kW
+Sep 2025, 13980, 98200, 246
+Oct 2025, 14240, 100100, 252
+Nov 2025, 15110, 104800, 262
+Dec 2025, 16280, 109900, 279
+Jan 2026, 16890, 112400, 286
+Feb 2026, 15840, 106500, 271
+Mar 2026, 14990, 101700, 260
+Apr 2026, 15320, 103100, 266
+May 2026, 16470, 108900, 284
+Jun 2026, 17220, 113800, 298
+Jul 2026, 15860, 105400, 289
+Aug 2026, 18742.50, 118600, 312`;
+
+    const stateAliases = {
+      AL: "Alabama", Alabama: "Alabama", AK: "Alaska", Alaska: "Alaska", AZ: "Arizona", Arizona: "Arizona",
+      AR: "Arkansas", Arkansas: "Arkansas", CA: "California", California: "California", CO: "Colorado", Colorado: "Colorado",
+      CT: "Connecticut", Connecticut: "Connecticut", DE: "Delaware", Delaware: "Delaware", DC: "District of Columbia",
+      "District of Columbia": "District of Columbia", Florida: "Florida", FL: "Florida", Georgia: "Georgia", GA: "Georgia",
+      Hawaii: "Hawaii", HI: "Hawaii", Idaho: "Idaho", ID: "Idaho", Illinois: "Illinois", IL: "Illinois",
+      Indiana: "Indiana", IN: "Indiana", Iowa: "Iowa", IA: "Iowa", Kansas: "Kansas", KS: "Kansas",
+      Kentucky: "Kentucky", KY: "Kentucky", Louisiana: "Louisiana", LA: "Louisiana", Maine: "Maine", ME: "Maine",
+      Maryland: "Maryland", MD: "Maryland", Massachusetts: "Massachusetts", MA: "Massachusetts", Michigan: "Michigan", MI: "Michigan",
+      Minnesota: "Minnesota", MN: "Minnesota", Mississippi: "Mississippi", MS: "Mississippi", Missouri: "Missouri", MO: "Missouri",
+      Montana: "Montana", MT: "Montana", Nebraska: "Nebraska", NE: "Nebraska", Nevada: "Nevada", NV: "Nevada",
+      "New Hampshire": "New Hampshire", NH: "New Hampshire", "New Jersey": "New Jersey", NJ: "New Jersey",
+      "New Mexico": "New Mexico", NM: "New Mexico", "New York": "New York", NY: "New York",
+      "North Carolina": "North Carolina", NC: "North Carolina", "North Dakota": "North Dakota", ND: "North Dakota",
+      Ohio: "Ohio", OH: "Ohio", Oklahoma: "Oklahoma", OK: "Oklahoma", Oregon: "Oregon", OR: "Oregon",
+      Pennsylvania: "Pennsylvania", PA: "Pennsylvania", "Rhode Island": "Rhode Island", RI: "Rhode Island",
+      "South Carolina": "South Carolina", SC: "South Carolina", "South Dakota": "South Dakota", SD: "South Dakota",
+      Tennessee: "Tennessee", TN: "Tennessee", Texas: "Texas", TX: "Texas", Utah: "Utah", UT: "Utah",
+      Vermont: "Vermont", VT: "Vermont", Virginia: "Virginia", VA: "Virginia", Washington: "Washington", WA: "Washington",
+      "West Virginia": "West Virginia", WV: "West Virginia", Wisconsin: "Wisconsin", WI: "Wisconsin",
+      Wyoming: "Wyoming", WY: "Wyoming"
+    };
+
+    const stateCommercialRates = {
+      "Alabama": 15.05, "Alaska": 22.07, "Arizona": 11.59, "Arkansas": 11.37, "California": 23.93,
+      "Colorado": 12.86, "Connecticut": 23.85, "Delaware": 14.12, "District of Columbia": 23.83,
+      "Florida": 12.58, "Georgia": 12.11, "Hawaii": 37.95, "Idaho": 9.22, "Illinois": 12.78,
+      "Indiana": 14.11, "Iowa": 10.62, "Kansas": 11.52, "Kentucky": 12.85, "Louisiana": 11.84,
+      "Maine": 23.18, "Maryland": 18.15, "Massachusetts": 25.45, "Michigan": 14.76, "Minnesota": 11.72,
+      "Mississippi": 14.41, "Missouri": 9.64, "Montana": 12.17, "Nebraska": 9.44, "Nevada": 9.03,
+      "New Hampshire": 22.53, "New Jersey": 17.36, "New Mexico": 10.61, "New York": 22.88,
+      "North Carolina": 10.68, "North Dakota": 7.78, "Ohio": 13.67, "Oklahoma": 9.35, "Oregon": 10.47,
+      "Pennsylvania": 14.52, "Rhode Island": 24.47, "South Carolina": 12.59, "South Dakota": 11.50,
+      "Tennessee": 13.09, "Texas": 8.76, "Utah": 9.82, "Vermont": 20.70, "Virginia": 12.18,
+      "Washington": 11.92, "West Virginia": 11.67, "Wisconsin": 13.51, "Wyoming": 9.71
+    };
+
+    const stateProgramNotes = {
+      "New York": ["Check Con Edison or NYSERDA efficiency incentives when applicable.", "Review demand management for summer peaks and interval data.", "Competitive supply review may be relevant in deregulated service areas."],
+      "California": ["Account for high commercial energy prices and time-of-use exposure.", "Review demand response and load shifting options.", "Check utility-specific rebates before recommending capital upgrades."],
+      "Texas": ["Competitive supply review is often material in deregulated markets.", "Check contract expiration, pass-through fees, and demand ratchets.", "Benchmark against lower statewide commercial energy price levels."],
+      "Massachusetts": ["High regional commercial rates make efficiency and controls projects more attractive.", "Check Mass Save or utility-administered incentives.", "Review winter and summer HVAC impacts separately."],
+      "Florida": ["Cooling load and HVAC scheduling are often primary savings levers.", "Review demand peaks during afternoon cooling periods.", "Benchmark against South Atlantic commercial price levels."],
+      "Illinois": ["Supply procurement and tariff fit can materially affect commercial bills.", "Review demand charge structure for large commercial accounts.", "Compare current cost/kWh against state commercial reference levels."],
+      "Pennsylvania": ["Competitive supply review may be relevant in deregulated service areas.", "Separate commodity changes from usage-driven changes.", "Review utility rebate availability for lighting, HVAC, and controls."],
+      "New Jersey": ["High regional prices increase value of operational controls.", "Review supplier contract terms and utility delivery charges.", "Check state and utility incentive programs before scoping projects."]
+    };
+
+    function populateDateDropdowns() {
+      const monthSelect = document.getElementById("billingMonth");
+      const yearSelect = document.getElementById("billingYear");
+      const months = [
+        "January", "February", "March", "April", "May", "June",
+        "July", "August", "September", "October", "November", "December"
+      ];
+      const now = new Date();
+
+      monthSelect.innerHTML = months.map((month, index) => {
+        const selected = index === now.getMonth() ? "selected" : "";
+        return `<option ${selected}>${month}</option>`;
+      }).join("");
+
+      const currentYear = now.getFullYear();
+      yearSelect.innerHTML = Array.from({ length: 7 }, (_, offset) => currentYear - offset)
+        .map(year => `<option ${year === currentYear ? "selected" : ""}>${year}</option>`)
+        .join("");
+    }
+
+    function parseNumber(value) {
+      if (value === null || value === undefined) return 0;
+      const cleaned = String(value).replace(/[$,%\s,]/g, "");
+      const parsed = Number(cleaned);
+      return Number.isFinite(parsed) ? parsed : 0;
+    }
+
+    function splitCsvLine(line) {
+      const cells = [];
+      let cell = "";
+      let quoted = false;
+      for (let i = 0; i < line.length; i += 1) {
+        const char = line[i];
+        if (char === '"') {
+          quoted = !quoted;
+        } else if (char === "," && !quoted) {
+          cells.push(cell.trim());
+          cell = "";
+        } else {
+          cell += char;
+        }
+      }
+      cells.push(cell.trim());
+      return cells;
+    }
+
+    function parseHistoryData(raw) {
+      return String(raw || "")
+        .split(/\r?\n/)
+        .map(line => line.trim())
+        .filter(Boolean)
+        .filter((line, index) => !(index === 0 && /month/i.test(line) && /kwh/i.test(line)))
+        .map(line => {
+          const [month, total, kwh, peakKw] = splitCsvLine(line);
+          return {
+            month: month || "Month",
+            total: parseNumber(total),
+            kwh: parseNumber(kwh),
+            peakKw: parseNumber(peakKw)
+          };
+        })
+        .filter(row => row.total > 0 || row.kwh > 0 || row.peakKw > 0);
+    }
+
+    function summarizeHistory(rows) {
+      if (!rows.length) {
+        return {
+          hasHistory: false,
+          count: 0,
+          avgTotal: 0,
+          maxTotal: 0,
+          minTotal: 0,
+          avgKwh: 0,
+          avgPeakKw: 0,
+          latest: null,
+          previous: null,
+          costTrendPct: 0,
+          peakTrendPct: 0,
+          highestMonth: ""
+        };
+      }
+      const totals = rows.map(row => row.total).filter(Boolean);
+      const kwhs = rows.map(row => row.kwh).filter(Boolean);
+      const peaks = rows.map(row => row.peakKw).filter(Boolean);
+      const latest = rows[rows.length - 1] || null;
+      const previous = rows[rows.length - 2] || null;
+      const highest = rows.reduce((best, row) => row.total > (best?.total || 0) ? row : best, rows[0]);
+      return {
+        hasHistory: true,
+        count: rows.length,
+        avgTotal: totals.reduce((sum, value) => sum + value, 0) / Math.max(totals.length, 1),
+        maxTotal: Math.max(...totals),
+        minTotal: Math.min(...totals),
+        avgKwh: kwhs.reduce((sum, value) => sum + value, 0) / Math.max(kwhs.length, 1),
+        avgPeakKw: peaks.reduce((sum, value) => sum + value, 0) / Math.max(peaks.length, 1),
+        latest,
+        previous,
+        costTrendPct: previous?.total ? (latest.total - previous.total) / previous.total * 100 : 0,
+        peakTrendPct: previous?.peakKw ? (latest.peakKw - previous.peakKw) / previous.peakKw * 100 : 0,
+        highestMonth: highest?.month || ""
+      };
+    }
+
+    function formatInputNumber(input) {
+      const value = parseNumber(input.value);
+      if (!input.value.trim() || !Number.isFinite(value)) return;
+      const decimals = input.id === "supplierRate" ? 4 : 2;
+      input.value = new Intl.NumberFormat("en-US", {
+        minimumFractionDigits: value % 1 === 0 ? 0 : Math.min(decimals, input.id === "supplierRate" ? 3 : 2),
+        maximumFractionDigits: decimals
+      }).format(value);
+    }
+
+    function getValue(id) {
+      const el = document.getElementById(id);
+      if (!el) return "";
+      return el.hasAttribute("data-number") ? parseNumber(el.value) : el.value.trim();
+    }
+
+    function normalizeState(value) {
+      const trimmed = String(value || "").trim();
+      if (!trimmed) return "";
+      const direct = stateAliases[trimmed];
+      if (direct) return direct;
+      const upper = trimmed.toUpperCase();
+      if (stateAliases[upper]) return stateAliases[upper];
+      const title = trimmed.toLowerCase().replace(/\b\w/g, char => char.toUpperCase());
+      return stateAliases[title] || "";
+    }
+
+    function getLocationIntelligence(locationValue) {
+      const state = normalizeState(locationValue);
+      if (!state) {
+        return {
+          state: "",
+          commercialRate: 0,
+          label: "No state benchmark matched",
+          source: "Enter a U.S. state or abbreviation.",
+          priorities: ["Enter a location to surface state and utility context."]
+        };
+      }
+      const commercialRate = stateCommercialRates[state] || 0;
+      return {
+        state,
+        commercialRate,
+        label: commercialRate ? `${state}: ${(commercialRate / 100).toLocaleString("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 4, maximumFractionDigits: 4 })}/kWh` : `${state}: benchmark unavailable`,
+        source: "EIA Electric Power Monthly, Table 5.6.B, February 2026 YTD commercial price.",
+        priorities: stateProgramNotes[state] || [
+          "Compare current cost/kWh against the state commercial benchmark.",
+          "Review rate plan fit and demand charge exposure.",
+          "Check utility incentive programs before finalizing recommendations."
+        ]
+      };
+    }
+
+    function setMetricCard(cardId, value, note, state) {
+      const card = document.getElementById(cardId);
+      card.classList.remove("good", "warn", "bad");
+      if (state) card.classList.add(state);
+      card.querySelector(".metric-value").textContent = value;
+      card.querySelector(".metric-foot").textContent = note;
+    }
+
+    function signedPercent(value) {
+      if (!Number.isFinite(value)) return "--";
+      const arrow = value >= 0 ? "↑" : "↓";
+      const sign = value >= 0 ? "+" : "";
+      return `${arrow} ${sign}${value.toFixed(1)}%`;
+    }
+
+    function prepareCanvas(canvas) {
+      const rect = canvas.getBoundingClientRect();
+      const width = Math.max(Math.round(rect.width), 1);
+      const height = Math.max(Math.round(rect.height), 1);
+      const dpr = window.devicePixelRatio || 1;
+      if (canvas.width !== Math.round(width * dpr) || canvas.height !== Math.round(height * dpr)) {
+        canvas.width = Math.round(width * dpr);
+        canvas.height = Math.round(height * dpr);
+      }
+      const ctx = canvas.getContext("2d");
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, width, height };
+    }
+
+    function drawEmptyChart(canvasId, message) {
+      const canvas = document.getElementById(canvasId);
+      if (!canvas) return;
+      const { ctx, width, height } = prepareCanvas(canvas);
+      ctx.clearRect(0, 0, width, height);
+      ctx.fillStyle = "#F8FAFC";
+      ctx.fillRect(0, 0, width, height);
+      ctx.fillStyle = "#64748B";
+      ctx.font = "12px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(message, width / 2, height / 2);
+    }
+
+    function drawTrendChart(rows) {
+      const canvas = document.getElementById("trendChart");
+      const caption = document.getElementById("trendCaption");
+      if (!canvas) return;
+      const { ctx, width, height } = prepareCanvas(canvas);
+      ctx.clearRect(0, 0, width, height);
+      ctx.fillStyle = "#F8FAFC";
+      ctx.fillRect(0, 0, width, height);
+      if (rows.length < 2) {
+        drawEmptyChart("trendChart", "Load 12-month history");
+        if (caption) caption.textContent = "Load 12-month history to chart trend, seasonality, and outliers.";
+        return;
+      }
+      const pad = 24;
+      const totals = rows.map(row => row.total);
+      const min = Math.min(...totals) * 0.96;
+      const max = Math.max(...totals) * 1.04;
+      const xStep = (width - pad * 2) / Math.max(rows.length - 1, 1);
+      const yFor = value => height - pad - ((value - min) / Math.max(max - min, 1)) * (height - pad * 2);
+
+      ctx.strokeStyle = "#D8E0EC";
+      ctx.lineWidth = 1;
+      for (let i = 0; i < 4; i += 1) {
+        const y = pad + i * ((height - pad * 2) / 3);
+        ctx.beginPath();
+        ctx.moveTo(pad, y);
+        ctx.lineTo(width - pad, y);
+        ctx.stroke();
+      }
+
+      ctx.strokeStyle = "#2563EB";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      rows.forEach((row, index) => {
+        const x = pad + index * xStep;
+        const y = yFor(row.total);
+        if (index === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+
+      rows.forEach((row, index) => {
+        const x = pad + index * xStep;
+        const y = yFor(row.total);
+        ctx.fillStyle = index === rows.length - 1 ? "#DC2626" : "#1A2B4A";
+        ctx.beginPath();
+        ctx.arc(x, y, index === rows.length - 1 ? 4 : 3, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      const summary = summarizeHistory(rows);
+      if (caption) {
+        caption.textContent = `${summary.count} months loaded. Average monthly cost ${moneyFormatter.format(summary.avgTotal)}; highest month ${summary.highestMonth}.`;
+      }
+    }
+
+    function drawMixChart(supply, delivery, taxes, total) {
+      const canvas = document.getElementById("mixChart");
+      const caption = document.getElementById("mixCaption");
+      if (!canvas) return;
+      const { ctx, width, height } = prepareCanvas(canvas);
+      ctx.clearRect(0, 0, width, height);
+      ctx.fillStyle = "#F8FAFC";
+      ctx.fillRect(0, 0, width, height);
+      if (!total) {
+        drawEmptyChart("mixChart", "Enter current bill charges");
+        if (caption) caption.textContent = "Supply, delivery, and taxes update as bill details change.";
+        return;
+      }
+      const items = [
+        { label: "Supply", value: supply, color: "#2563EB" },
+        { label: "Delivery", value: delivery, color: "#F59E0B" },
+        { label: "Taxes", value: taxes, color: "#64748B" }
+      ];
+      let x = 18;
+      const y = 28;
+      const barWidth = width - 36;
+      const barHeight = 24;
+      items.forEach(item => {
+        const segment = Math.max(item.value / total * barWidth, 0);
+        ctx.fillStyle = item.color;
+        ctx.fillRect(x, y, segment, barHeight);
+        x += segment;
+      });
+      ctx.strokeStyle = "#D8E0EC";
+      ctx.strokeRect(18, y, barWidth, barHeight);
+      ctx.font = "11px system-ui, sans-serif";
+      ctx.textAlign = "left";
+      items.forEach((item, index) => {
+        const lx = 18 + index * 112;
+        ctx.fillStyle = item.color;
+        ctx.fillRect(lx, 72, 9, 9);
+        ctx.fillStyle = "#334155";
+        ctx.fillText(`${item.label} ${(item.value / total * 100 || 0).toFixed(0)}%`, lx + 14, 81);
+      });
+      if (caption) caption.textContent = `Current bill mix: supply ${moneyFormatter.format(supply)}, delivery ${moneyFormatter.format(delivery)}, taxes ${moneyFormatter.format(taxes)}.`;
+    }
+
+    function updateMetrics() {
+      const totalBill = getValue("totalBill");
+      const totalKwh = getValue("totalKwh");
+      const supplyCharge = getValue("supplyCharge");
+      const deliveryCharge = getValue("deliveryCharge");
+      const taxesFees = getValue("taxesFees");
+      const priorMonthTotal = getValue("priorMonthTotal");
+      const sameMonthLastYearTotal = getValue("sameMonthLastYearTotal");
+      const facilitySize = getValue("facilitySize");
+      const locationIntel = getLocationIntelligence(getValue("locationState"));
+      const historyRows = parseHistoryData(getValue("historyData"));
+
+      if (totalBill > 0 && totalKwh > 0) {
+        const costKwh = totalBill / totalKwh;
+        let state = "bad";
+        let note = "High: above $0.15/kWh";
+        if (costKwh < 0.10) {
+          state = "good";
+          note = "Excellent: under $0.10/kWh";
+        } else if (costKwh <= 0.15) {
+          state = "warn";
+          note = "Average: $0.10–$0.15/kWh";
+        }
+        setMetricCard("metricCostKwh", decimalMoneyFormatter.format(costKwh), note, state);
+      } else {
+        setMetricCard("metricCostKwh", "--", "Enter bill amount and kWh.", "");
+      }
+
+      if (totalBill > 0 && deliveryCharge > 0) {
+        const demandShare = deliveryCharge / totalBill * 100;
+        const state = demandShare > 30 ? "warn" : "good";
+        const note = demandShare > 30
+          ? "Warning: delivery and demand-related charges exceed 30% of bill."
+          : "Within expected range for a commercial bill.";
+        setMetricCard("metricDemandShare", `${demandShare.toFixed(1)}%`, note, state);
+      } else {
+        setMetricCard("metricDemandShare", "--", "Uses delivery charge as demand-related proxy.", "");
+      }
+
+      if (totalBill > 0 && priorMonthTotal > 0) {
+        const mom = (totalBill - priorMonthTotal) / priorMonthTotal * 100;
+        setMetricCard("metricMom", signedPercent(mom), mom > 0 ? "Higher than last month." : "Lower than last month.", mom > 0 ? "bad" : "good");
+      } else {
+        setMetricCard("metricMom", "--", "Enter prior month total.", "");
+      }
+
+      if (totalBill > 0 && sameMonthLastYearTotal > 0) {
+        const yoy = (totalBill - sameMonthLastYearTotal) / sameMonthLastYearTotal * 100;
+        setMetricCard("metricYoy", signedPercent(yoy), yoy > 0 ? "Higher than same month last year." : "Lower than same month last year.", yoy > 0 ? "bad" : "good");
+      } else {
+        setMetricCard("metricYoy", "--", "Enter same month last year total.", "");
+      }
+
+      if (totalBill > 0) {
+        setMetricCard("metricAnnual", moneyFormatter.format(totalBill * 12), "Current monthly bill multiplied by 12.", "warn");
+      } else {
+        setMetricCard("metricAnnual", "--", "Current monthly bill multiplied by 12.", "");
+      }
+
+      document.getElementById("stateBenchmarkValue").textContent = locationIntel.label;
+      document.getElementById("stateBenchmarkNote").textContent = locationIntel.source;
+      document.getElementById("statePriorityList").innerHTML = locationIntel.priorities
+        .map(priority => `<li>${escapeHtml(priority)}</li>`)
+        .join("");
+
+      if (totalKwh > 0 && facilitySize > 0) {
+        const annualKwhPerSqft = totalKwh * 12 / facilitySize;
+        const stateNote = locationIntel.commercialRate
+          ? `State reference: ${(locationIntel.commercialRate / 100).toFixed(4)}/kWh. Annual intensity: ${annualKwhPerSqft.toFixed(1)} kWh/sq ft.`
+          : `Annual intensity: ${annualKwhPerSqft.toFixed(1)} kWh/sq ft.`;
+        const costNote = document.querySelector('[data-metric-note="costKwh"]');
+        if (costNote) costNote.textContent = stateNote;
+      }
+
+      drawTrendChart(historyRows);
+      drawMixChart(supplyCharge, deliveryCharge, taxesFees, totalBill);
+    }
+
+    function updateSavingsMetric(min, max) {
+      const value = min > 0 && max > 0
+        ? `${moneyFormatter.format(min)}–${moneyFormatter.format(max)}`
+        : "Identified";
+      const note = min > 0 && max > 0
+        ? "Estimated annual savings range from recommended actions."
+        : "Savings opportunities identified in the report.";
+      setMetricCard("metricSavings", value, note, "good");
+    }
+
+    function validateForm() {
+      const requiredFields = [
+        { id: "clientName", message: "Client name is required." },
+        { id: "businessType", message: "Select a business type." },
+        { id: "totalBill", message: "Total bill amount is required." },
+        { id: "totalKwh", message: "Total kWh is required." }
+      ];
+      let isValid = true;
+
+      requiredFields.forEach(field => {
+        const el = document.getElementById(field.id);
+        const error = document.querySelector(`[data-error-for="${field.id}"]`);
+        const hasValue = el.hasAttribute("data-number") ? parseNumber(el.value) > 0 : Boolean(el.value.trim());
+        el.classList.toggle("error", !hasValue);
+        if (error) error.textContent = hasValue ? "" : field.message;
+        if (!hasValue) isValid = false;
+      });
+
+      return isValid;
+    }
+
+    function collectBillData() {
+      const deregulated = document.querySelector('input[name="deregulatedMarket"]:checked')?.value || "No";
+      const totalBill = getValue("totalBill");
+      const totalKwh = getValue("totalKwh");
+      const supply = getValue("supplyCharge");
+      const delivery = getValue("deliveryCharge");
+      const taxes = getValue("taxesFees");
+      const priorTotal = getValue("priorMonthTotal");
+      const priorKwh = getValue("priorMonthKwh");
+      const sameMonthLy = getValue("sameMonthLastYearTotal");
+      const currentCostKwh = totalBill && totalKwh ? totalBill / totalKwh : 0;
+      const priorCostKwh = priorTotal && priorKwh ? priorTotal / priorKwh : 0;
+      const facilitySize = getValue("facilitySize");
+      const locationIntel = getLocationIntelligence(getValue("locationState"));
+      const historyRows = parseHistoryData(getValue("historyData"));
+      const historySummary = summarizeHistory(historyRows);
+      const contractEndDate = getValue("contractEndDate");
+      const contractDaysRemaining = contractEndDate
+        ? Math.ceil((new Date(`${contractEndDate}T00:00:00`) - new Date()) / 86400000)
+        : null;
+
+      return {
+        provider: getValue("analysisProvider") || "demo",
+        apiKey: getValue("apiKey"),
+        modelName: getValue("modelName"),
+        apiEndpoint: getValue("apiEndpoint"),
+        clientName: getValue("clientName"),
+        businessType: getValue("businessType"),
+        locationState: getValue("locationState"),
+        locationIntel,
+        companyKnowledge: truncateText(getValue("companyKnowledge"), 14000),
+        companyReferenceFiles: [...companyReferenceFiles],
+        employees: getValue("employees"),
+        facilitySize,
+        operatingDays: getValue("operatingDays"),
+        dailyHours: getValue("dailyHours"),
+        loadProfile: getValue("loadProfile"),
+        historyRows,
+        historySummary,
+        billingMonth: getValue("billingMonth"),
+        billingYear: getValue("billingYear"),
+        totalBill,
+        totalKwh,
+        peakDemand: getValue("peakDemand"),
+        supply,
+        delivery,
+        taxes,
+        priorTotal,
+        priorKwh,
+        sameMonthLy,
+        utilityProvider: getValue("utilityProvider"),
+        ratePlan: getValue("ratePlan") || "Not provided",
+        supplierRate: getValue("supplierRate"),
+        demandRate: getValue("demandRate"),
+        contractEndDate: contractEndDate || "Not provided",
+        contractDaysRemaining,
+        contractNotes: getValue("contractNotes") || "Not provided",
+        excelTitle: getValue("excelTitle") || "Energy Bill Intelligence Summary",
+        preparedFor: getValue("preparedFor") || "Not provided",
+        preparedBy: getValue("preparedBy") || "Not provided",
+        excelObjective: getValue("excelObjective") || "Executive client summary",
+        excelQuestions: getValue("excelQuestions") || "Not provided",
+        deregulated,
+        currentCostKwh,
+        priorCostKwh,
+        costChangePct: priorTotal ? (totalBill - priorTotal) / priorTotal * 100 : 0,
+        usageChangePct: priorKwh ? (totalKwh - priorKwh) / priorKwh * 100 : 0,
+        costPerKwhChangePct: priorCostKwh ? (currentCostKwh - priorCostKwh) / priorCostKwh * 100 : 0,
+        demandSharePct: totalBill ? delivery / totalBill * 100 : 0,
+        annualKwhPerSqft: facilitySize ? totalKwh * 12 / facilitySize : 0,
+        stateBenchmarkDeltaPct: locationIntel.commercialRate ? (currentCostKwh - locationIntel.commercialRate / 100) / (locationIntel.commercialRate / 100) * 100 : 0,
+        businessBenchmark: benchmarkRanges[getValue("businessType")] || "No benchmark selected"
+      };
+    }
+
+    function buildSystemPrompt() {
+      return "You are a senior energy management analyst at a commercial energy consultancy. Your job is to review client energy bills, identify cost anomalies, benchmark usage against industry standards, and produce clear, actionable recommendations. You write in a professional but accessible tone suitable for business owners who are not energy experts. Always quantify savings opportunities with specific dollar ranges. Always flag demand charge issues, supply vs delivery cost ratios, and month-over-month anomalies. Never use vague language — every recommendation must be specific and implementable.";
+    }
+
+    function buildUserMessage(data) {
+      return `
+Review the following commercial energy bill and return a client-ready analysis as one valid HTML fragment only.
+
+Bill Summary:
+- Client Name: ${data.clientName}
+- Business Type: ${data.businessType}
+- Location / State: ${data.locationState || "Not provided"}
+- Consulting Company Reference Files: ${data.companyReferenceFiles.length ? data.companyReferenceFiles.map(file => `${file.name} (${file.status})`).join(" | ") : "None"}
+- Consulting Company Guidance: ${data.companyKnowledge || "Not provided"}
+- Matched State Benchmark: ${data.locationIntel?.label || "Not available"}
+- Location Intelligence Notes: ${(data.locationIntel?.priorities || []).join(" | ")}
+- Number of Employees: ${data.employees || "Not provided"}
+- Facility Size: ${data.facilitySize ? numberFormatter.format(data.facilitySize) + " sq ft" : "Not provided"}
+- Operating Schedule: ${data.operatingDays || "Not provided"} days/week, ${data.dailyHours || "Not provided"} hours/day
+- Primary Load Profile: ${data.loadProfile || "Not provided"}
+- Billing Period: ${data.billingMonth} ${data.billingYear}
+- Utility Provider: ${data.utilityProvider || "Not provided"}
+- Rate Plan / Tariff Code: ${data.ratePlan}
+- Supplier Energy Rate: ${data.supplierRate ? decimalMoneyFormatter.format(data.supplierRate) + "/kWh" : "Not provided"}
+- Demand Rate: ${data.demandRate ? moneyFormatter.format(data.demandRate) + "/kW" : "Not provided"}
+- Supply Contract End Date: ${data.contractEndDate}
+- Contract Days Remaining: ${data.contractDaysRemaining ?? "Not provided"}
+- Tariff / Contract Notes: ${data.contractNotes}
+- Deregulated Market: ${data.deregulated}
+- Total Bill Amount: ${moneyFormatter.format(data.totalBill)}
+- Total kWh Used: ${numberFormatter.format(data.totalKwh)} kWh
+- Current Cost per kWh: ${decimalMoneyFormatter.format(data.currentCostKwh)}
+- Peak Demand: ${numberFormatter.format(data.peakDemand)} kW
+- Supply Charge: ${moneyFormatter.format(data.supply)}
+- Delivery Charge: ${moneyFormatter.format(data.delivery)}
+- Taxes and Fees: ${moneyFormatter.format(data.taxes)}
+- Delivery/Demand-Related Share of Bill: ${data.demandSharePct.toFixed(1)}%
+- Prior Month Total: ${moneyFormatter.format(data.priorTotal)}
+- Prior Month kWh: ${numberFormatter.format(data.priorKwh)} kWh
+- Prior Month Cost per kWh: ${decimalMoneyFormatter.format(data.priorCostKwh)}
+- Same Month Last Year Total: ${moneyFormatter.format(data.sameMonthLy)}
+- Month-over-Month Total Cost Change: ${data.costChangePct.toFixed(1)}%
+- Month-over-Month kWh Change: ${data.usageChangePct.toFixed(1)}%
+- Month-over-Month Cost per kWh Change: ${data.costPerKwhChangePct.toFixed(1)}%
+- Annualized kWh per Square Foot: ${data.annualKwhPerSqft ? data.annualKwhPerSqft.toFixed(1) + " kWh/sq ft/year" : "Not provided"}
+- Current Cost/kWh vs State Commercial Benchmark: ${data.locationIntel?.commercialRate ? data.stateBenchmarkDeltaPct.toFixed(1) + "%" : "Not available"}
+- Business-Type Cost/kWh Benchmark: ${data.businessBenchmark}
+- 12-Month History Loaded: ${data.historySummary.hasHistory ? `${data.historySummary.count} months` : "Not provided"}
+- 12-Month Average Monthly Cost: ${data.historySummary.hasHistory ? moneyFormatter.format(data.historySummary.avgTotal) : "Not provided"}
+- 12-Month Average kWh: ${data.historySummary.hasHistory ? numberFormatter.format(data.historySummary.avgKwh) + " kWh" : "Not provided"}
+- 12-Month Average Peak Demand: ${data.historySummary.hasHistory ? numberFormatter.format(data.historySummary.avgPeakKw) + " kW" : "Not provided"}
+- Highest Cost Month in History: ${data.historySummary.highestMonth || "Not provided"}
+- Full Monthly History Rows: ${data.historyRows.map(row => `${row.month}: ${moneyFormatter.format(row.total)}, ${numberFormatter.format(row.kwh)} kWh, ${numberFormatter.format(row.peakKw)} kW`).join(" | ") || "Not provided"}
+- Excel / Deliverable Objective: ${data.excelObjective}
+- Prepared For: ${data.preparedFor}
+- Prepared By: ${data.preparedBy}
+- User Questions for Workbook or Report: ${data.excelQuestions}
+
+Return HTML with exactly these six clearly labeled sections and use these class names so the app can render the report:
+1. EXECUTIVE SUMMARY: <section class="result-card" data-section="executive-summary" data-health-status="HEALTHY|REVIEW NEEDED|ACTION REQUIRED"><h2>EXECUTIVE SUMMARY</h2><div class="result-content">...</div></section>. Include a 2-3 sentence summary and a status badge span with class "badge green", "badge yellow", or "badge red".
+2. COST BREAKDOWN ANALYSIS: include a table with columns Charge Type, Amount, % of Bill, Benchmark, Status. Use <span class="status-cell"><span class="dot green|yellow|red"></span>Normal/Elevated/High</span>.
+3. ANOMALY FLAGS: include a numbered-looking list using <ol class="anomaly-list">. Each item must include a severity badge with class "severity high", "severity medium", or "severity low"; a one-line anomaly description; estimated dollar impact; and a specific recommended action.
+4. MONTH-OVER-MONTH COMPARISON: include four visual tiles with class "comparison-grid" and "compare-tile" for Total Cost, kWh Usage, Cost per kWh, and Demand Charge. Use ↑ or ↓, percentage changes, and class "positive" for increases and "negative" for decreases.
+5. SAVINGS OPPORTUNITIES: include 3-5 ranked recommendations in <ol class="savings-list">. Each item must include title, estimated annual savings range, implementation difficulty, and one plain-English paragraph. On the outer section include data-savings-min and data-savings-max attributes with the total annual savings range as plain numbers.
+6. CLIENT-READY SUMMARY PARAGRAPH: include one polished professional paragraph written directly for the client.
+
+Use <strong> tags for emphasis and include specific bill numbers from the summary in every section. Do not include markdown, code fences, scripts, external links, placeholder text, or any explanation outside the HTML fragment.`;
+    }
+
+    function providerDefaults(provider) {
+      return PROVIDER_DEFAULTS[provider] || PROVIDER_DEFAULTS.demo;
+    }
+
+    function updateProviderFields() {
+      const provider = getValue("analysisProvider") || "demo";
+      const defaults = providerDefaults(provider);
+      const apiKeyField = document.getElementById("apiKeyField");
+      const modelField = document.getElementById("modelField");
+      const endpointField = document.getElementById("endpointField");
+      const apiKey = document.getElementById("apiKey");
+      const modelName = document.getElementById("modelName");
+      const apiEndpoint = document.getElementById("apiEndpoint");
+
+      apiKeyField.classList.toggle("hidden", !defaults.needsKey && provider !== "custom");
+      modelField.classList.toggle("hidden", provider === "demo");
+      endpointField.classList.toggle("hidden", !defaults.needsEndpoint);
+
+      if (!modelName.dataset.userEdited) modelName.value = defaults.model;
+      if (!apiEndpoint.dataset.userEdited) apiEndpoint.value = defaults.endpoint;
+
+      if (provider === "custom") {
+        apiKey.placeholder = "Optional bearer token";
+      } else if (provider === "demo") {
+        apiKey.placeholder = "Not required";
+      } else {
+        apiKey.placeholder = "Enter provider API key";
+      }
+
+      document.getElementById("providerNote").textContent = defaults.note;
+    }
+
+    function requireProviderConfig(data) {
+      const defaults = providerDefaults(data.provider);
+      if (defaults.needsKey && !data.apiKey) {
+        throw new Error(`Enter an API key for ${providerLabel(data.provider)}, or switch Analysis Provider to Demo Mode.`);
+      }
+      if (defaults.needsEndpoint && !data.apiEndpoint) {
+        throw new Error(`Enter an endpoint for ${providerLabel(data.provider)}.`);
+      }
+      if (data.provider !== "demo" && !data.modelName) {
+        throw new Error(`Enter a model name for ${providerLabel(data.provider)}.`);
+      }
+    }
+
+    function providerLabel(provider) {
+      const labels = {
+        demo: "Demo Mode",
+        anthropic: "Anthropic Claude",
+        openai: "OpenAI",
+        openrouter: "OpenRouter",
+        custom: "Custom OpenAI-compatible"
+      };
+      return labels[provider] || "selected provider";
+    }
+
+    function setFormView(view) {
+      document.querySelectorAll("[data-form-group]").forEach(section => {
+        section.hidden = section.dataset.formGroup !== view;
+      });
+      document.querySelectorAll("[data-form-view]").forEach(button => {
+        const active = button.dataset.formView === view;
+        button.classList.toggle("active", active);
+        button.setAttribute("aria-selected", active ? "true" : "false");
+      });
+    }
+
+    function pctOfBill(amount, total) {
+      return total > 0 ? amount / total * 100 : 0;
+    }
+
+    function chargeStatus(percent, normalMax, elevatedMax) {
+      if (percent <= normalMax) return { label: "Normal", dot: "green" };
+      if (percent <= elevatedMax) return { label: "Elevated", dot: "yellow" };
+      return { label: "High", dot: "red" };
+    }
+
+    function localHealthStatus(data) {
+      if (data.currentCostKwh > 0.16 || data.costChangePct > 15 || data.demandSharePct > 35 || data.stateBenchmarkDeltaPct > 35) {
+        return { text: "ACTION REQUIRED", color: "red" };
+      }
+      if (data.currentCostKwh > 0.13 || data.costChangePct > 8 || data.demandSharePct > 30 || data.stateBenchmarkDeltaPct > 15 || data.annualKwhPerSqft > 220) {
+        return { text: "REVIEW NEEDED", color: "yellow" };
+      }
+      return { text: "HEALTHY", color: "green" };
+    }
+
+    function percentClass(value) {
+      return value >= 0 ? "positive" : "negative";
+    }
+
+    function comparisonTile(label, value, detail) {
+      return `
+        <div class="compare-tile">
+          <div class="compare-label">${label}</div>
+          <div class="compare-value ${percentClass(value)}">${signedPercent(value)}</div>
+          <div class="hint">${detail}</div>
+        </div>
+      `;
+    }
+
+    function buildLocalAnalysis(data) {
+      const health = localHealthStatus(data);
+      const supplyPct = pctOfBill(data.supply, data.totalBill);
+      const deliveryPct = pctOfBill(data.delivery, data.totalBill);
+      const taxPct = pctOfBill(data.taxes, data.totalBill);
+      const annualSpend = data.totalBill * 12;
+      const demandChange = data.demandSharePct - 30;
+      const supplyStatus = chargeStatus(supplyPct, 50, 60);
+      const deliveryStatus = chargeStatus(deliveryPct, 30, 38);
+      const taxStatus = chargeStatus(taxPct, 12, 16);
+      const totalStatus = chargeStatus(100, 100, 100);
+      const anomalies = [];
+
+      if (data.demandSharePct > 30) {
+        anomalies.push({
+          severity: data.demandSharePct > 38 ? "high" : "medium",
+          title: "Delivery and demand-related charges are above target",
+          impact: data.delivery * 0.08,
+          action: "Review interval usage for kitchen startup, HVAC cycling, and equipment overlap; shift non-critical loads away from the monthly peak window."
+        });
+      }
+      if (data.costChangePct > 8) {
+        anomalies.push({
+          severity: data.costChangePct > 15 ? "high" : "medium",
+          title: `Total cost increased ${data.costChangePct.toFixed(1)}% versus last month`,
+          impact: Math.max(data.totalBill - data.priorTotal, 0),
+          action: "Compare daily operating hours, weather-driven HVAC runtime, and any new equipment loads against the prior month."
+        });
+      }
+      if (data.costPerKwhChangePct > 5) {
+        anomalies.push({
+          severity: "medium",
+          title: `Cost per kWh rose ${data.costPerKwhChangePct.toFixed(1)}% month over month`,
+          impact: Math.max((data.currentCostKwh - data.priorCostKwh) * data.totalKwh, 0),
+          action: "Request the utility rate detail and supplier invoice line items to isolate commodity, delivery, and fee changes."
+        });
+      }
+      if (data.currentCostKwh > 0.15) {
+        anomalies.push({
+          severity: "high",
+          title: `${decimalMoneyFormatter.format(data.currentCostKwh)} cost per kWh is high for a ${escapeHtml(data.businessType.toLowerCase())}`,
+          impact: (data.currentCostKwh - 0.14) * data.totalKwh,
+          action: "Benchmark the account against alternate supply contracts and validate that the tariff class matches actual operating profile."
+        });
+      }
+      if (data.locationIntel?.commercialRate && data.stateBenchmarkDeltaPct > 20) {
+        anomalies.push({
+          severity: data.stateBenchmarkDeltaPct > 35 ? "high" : "medium",
+          title: `Cost per kWh is ${data.stateBenchmarkDeltaPct.toFixed(1)}% above the ${data.locationIntel.state} commercial benchmark`,
+          impact: (data.currentCostKwh - data.locationIntel.commercialRate / 100) * data.totalKwh,
+          action: "Separate supplier pricing, delivery charges, and demand charges to determine why this account is running above the state commercial reference."
+        });
+      }
+      if (data.annualKwhPerSqft > 0 && data.annualKwhPerSqft > 220) {
+        anomalies.push({
+          severity: "medium",
+          title: `Annualized energy intensity is ${data.annualKwhPerSqft.toFixed(1)} kWh per sq ft`,
+          impact: data.totalBill * 0.06,
+          action: "Review operating schedules, controls, and major load runtimes against occupied hours and actual production or service needs."
+        });
+      }
+      if (data.historySummary?.hasHistory && data.historySummary.costTrendPct > 10) {
+        anomalies.push({
+          severity: data.historySummary.costTrendPct > 18 ? "high" : "medium",
+          title: `Latest monthly cost is ${data.historySummary.costTrendPct.toFixed(1)}% above the prior history month`,
+          impact: Math.max((data.historySummary.latest?.total || 0) - (data.historySummary.avgTotal || 0), 0),
+          action: "Review the most recent month against the 12-month trend to separate seasonal usage, demand spikes, and rate changes."
+        });
+      }
+      if (data.demandRate > 0 && data.peakDemand > 0) {
+        const impliedDemandCharge = data.demandRate * data.peakDemand;
+        if (impliedDemandCharge > data.totalBill * 0.18) {
+          anomalies.push({
+            severity: impliedDemandCharge > data.totalBill * 0.28 ? "high" : "medium",
+            title: `Implied demand charge exposure is ${moneyFormatter.format(impliedDemandCharge)}`,
+            impact: impliedDemandCharge * 0.12,
+            action: "Use interval data to identify the peak-setting interval and stage controllable loads before the next billing cycle."
+          });
+        }
+      }
+      if (data.supplierRate > 0 && data.currentCostKwh > 0 && data.supplierRate > data.currentCostKwh * 0.65) {
+        anomalies.push({
+          severity: "medium",
+          title: `Supplier rate of ${decimalMoneyFormatter.format(data.supplierRate)}/kWh is a major share of blended cost`,
+          impact: data.supplierRate * data.totalKwh * 0.06,
+          action: "Compare supplier contract rate, pass-through fees, and renewal options against current market offers."
+        });
+      }
+      if (data.contractDaysRemaining !== null && data.contractDaysRemaining >= 0 && data.contractDaysRemaining <= 120) {
+        anomalies.push({
+          severity: data.contractDaysRemaining <= 45 ? "high" : "medium",
+          title: `Supply contract expires in ${data.contractDaysRemaining} days`,
+          impact: Math.max(data.supply * 12 * 0.04, data.totalBill * 0.02),
+          action: "Start supplier renewal or bid review now to avoid default pricing, holdover rates, or rushed procurement."
+        });
+      }
+      if (supplyPct > 55) {
+        anomalies.push({
+          severity: "low",
+          title: `Supply charges represent ${supplyPct.toFixed(1)}% of the bill`,
+          impact: data.supply * 0.04,
+          action: "Solicit competitive supplier pricing if contract terms allow a near-term renewal or renegotiation."
+        });
+      }
+      if (anomalies.length === 0) {
+        anomalies.push({
+          severity: "low",
+          title: "No material billing anomalies detected from the entered values",
+          impact: annualSpend * 0.01,
+          action: "Continue monthly bill tracking and validate seasonal changes against occupancy and operating hours."
+        });
+      }
+
+      const savings = [
+        {
+          title: "Reduce peak demand during startup and meal-prep windows",
+          min: annualSpend * (data.demandSharePct > 30 ? 0.06 : 0.025),
+          max: annualSpend * (data.demandSharePct > 30 ? 0.11 : 0.05),
+          difficulty: "Moderate",
+          text: "Stage high-draw equipment so refrigeration, HVAC, ventilation, dishwashing, and cooking equipment do not all peak in the same 15-minute interval. This is usually the fastest way to reduce demand-related delivery costs without cutting operating hours."
+        },
+        {
+          title: "Tune HVAC schedules to match actual occupied hours",
+          min: annualSpend * 0.035,
+          max: annualSpend * 0.07,
+          difficulty: "Easy",
+          text: "Set thermostats and rooftop units to start later, recover earlier, and avoid unnecessary overnight runtime. For a business with long operating days, even small schedule corrections can produce visible monthly savings."
+        },
+        {
+          title: "Verify tariff and supply pricing against market options",
+          min: data.deregulated === "Yes" || data.supplierRate > 0 ? data.supply * 12 * 0.04 : annualSpend * 0.01,
+          max: data.deregulated === "Yes" || data.supplierRate > 0 ? data.supply * 12 * 0.09 : annualSpend * 0.025,
+          difficulty: "Moderate",
+          text: data.deregulated === "Yes" || data.supplierRate > 0
+            ? "Because this account is in a deregulated market, compare the current supply price against competitive supplier offers and confirm that contract terms do not include avoidable premiums."
+            : "Even in a regulated market, confirm that the account is assigned to the correct tariff and that the demand profile matches the selected service class."
+        },
+        {
+          title: "Target kitchen and refrigeration operating controls",
+          min: annualSpend * 0.025,
+          max: annualSpend * 0.055,
+          difficulty: "Easy",
+          text: "Check door gaskets, condenser coil cleaning, anti-sweat heater controls, exhaust hood schedules, and equipment shutdown procedures. These operational items often create savings without major capital spending."
+        }
+      ];
+
+      const totalSavingsMin = savings.reduce((sum, item) => sum + item.min, 0);
+      const totalSavingsMax = savings.reduce((sum, item) => sum + item.max, 0);
+      const escapedClient = escapeHtml(data.clientName);
+      const escapedType = escapeHtml(data.businessType);
+      const escapedUtility = escapeHtml(data.utilityProvider || "the utility");
+      const escapedPeriod = `${escapeHtml(data.billingMonth)} ${escapeHtml(data.billingYear)}`;
+      const escapedLoadProfile = escapeHtml(data.loadProfile || "mixed commercial load");
+      const historySentence = data.historySummary?.hasHistory
+        ? ` The 12-month history shows an average monthly cost of <strong>${moneyFormatter.format(data.historySummary.avgTotal)}</strong>, with <strong>${escapeHtml(data.historySummary.highestMonth)}</strong> as the highest cost month.`
+        : "";
+      const companyGuidanceSentence = data.companyKnowledge
+        ? " Company-specific guidance has been applied to prioritize recommendations and client-facing language."
+        : "";
+      const locationBenchmarkText = data.locationIntel?.commercialRate
+        ? `${data.locationIntel.state} commercial benchmark of ${(data.locationIntel.commercialRate / 100).toLocaleString("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 4, maximumFractionDigits: 4 })}/kWh`
+        : "available state commercial benchmarks";
+
+      return `
+        <section class="result-card" data-section="executive-summary" data-health-status="${health.text}">
+          <h2>EXECUTIVE SUMMARY</h2>
+          <div class="result-content">
+            <div class="summary-head"><strong>${escapedClient} bill health</strong><span class="badge ${health.color}">${health.text}</span></div>
+            <p><strong>Demo Mode:</strong> This local rule-based review analyzed the ${escapedPeriod} bill of <strong>${moneyFormatter.format(data.totalBill)}</strong> and usage of <strong>${numberFormatter.format(data.totalKwh)} kWh</strong> at <strong>${decimalMoneyFormatter.format(data.currentCostKwh)}/kWh</strong>, compared with the ${locationBenchmarkText}.</p>
+            <p>The account profile is <strong>${escapedLoadProfile}</strong>, operating <strong>${data.operatingDays || "not specified"} days/week</strong> for <strong>${data.dailyHours || "not specified"} hours/day</strong>, with annualized energy intensity of <strong>${data.annualKwhPerSqft ? data.annualKwhPerSqft.toFixed(1) + " kWh/sq ft/year" : "not provided"}</strong>. The bill shows ${data.costChangePct >= 0 ? "an increase" : "a decrease"} of <strong>${Math.abs(data.costChangePct).toFixed(1)}%</strong> versus last month, with delivery and demand-related charges at <strong>${data.demandSharePct.toFixed(1)}%</strong> of total spend.${historySentence}${companyGuidanceSentence}</p>
+          </div>
+        </section>
+
+        <section class="result-card" data-section="cost-breakdown-analysis">
+          <h2>COST BREAKDOWN ANALYSIS</h2>
+          <div class="result-content">
+            <table>
+              <thead><tr><th>Charge Type</th><th>Amount</th><th>% of Bill</th><th>Benchmark</th><th>Status</th></tr></thead>
+              <tbody>
+                <tr><td>Total Bill</td><td>${moneyFormatter.format(data.totalBill)}</td><td>100.0%</td><td>${escapeHtml(data.businessBenchmark)}; ${escapeHtml(locationBenchmarkText)}</td><td><span class="status-cell"><span class="dot ${totalStatus.dot}"></span>${totalStatus.label}</span></td></tr>
+                <tr><td>Supply Charge</td><td>${moneyFormatter.format(data.supply)}</td><td>${supplyPct.toFixed(1)}%</td><td>Typically 40%–55% of bill</td><td><span class="status-cell"><span class="dot ${supplyStatus.dot}"></span>${supplyStatus.label}</span></td></tr>
+                <tr><td>Delivery / Demand-Related Charge</td><td>${moneyFormatter.format(data.delivery)}</td><td>${deliveryPct.toFixed(1)}%</td><td>Target under 30% for first-pass review</td><td><span class="status-cell"><span class="dot ${deliveryStatus.dot}"></span>${deliveryStatus.label}</span></td></tr>
+                <tr><td>Taxes and Fees</td><td>${moneyFormatter.format(data.taxes)}</td><td>${taxPct.toFixed(1)}%</td><td>Typically under 12%–16%</td><td><span class="status-cell"><span class="dot ${taxStatus.dot}"></span>${taxStatus.label}</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="result-card" data-section="anomaly-flags">
+          <h2>ANOMALY FLAGS</h2>
+          <div class="result-content">
+            <ol class="anomaly-list">
+              ${anomalies.slice(0, 5).map(item => `
+                <li>
+                  <div class="meta-row"><span class="severity ${item.severity}">${item.severity}</span><span class="item-title">${item.title}</span></div>
+                  <p><strong>Estimated dollar impact:</strong> ${moneyFormatter.format(Math.max(item.impact, 0))}</p>
+                  <p><strong>Recommended action:</strong> ${item.action}</p>
+                </li>
+              `).join("")}
+            </ol>
+          </div>
+        </section>
+
+        <section class="result-card" data-section="month-over-month-comparison">
+          <h2>MONTH-OVER-MONTH COMPARISON</h2>
+          <div class="result-content">
+            <div class="comparison-grid">
+              ${comparisonTile("Total Cost", data.costChangePct, `${moneyFormatter.format(data.totalBill)} current vs ${moneyFormatter.format(data.priorTotal)} prior`)}
+              ${comparisonTile("kWh Usage", data.usageChangePct, `${numberFormatter.format(data.totalKwh)} kWh current vs ${numberFormatter.format(data.priorKwh)} kWh prior`)}
+              ${comparisonTile("Cost per kWh", data.costPerKwhChangePct, `${decimalMoneyFormatter.format(data.currentCostKwh)} current vs ${decimalMoneyFormatter.format(data.priorCostKwh)} prior`)}
+              ${comparisonTile("Demand Charge", demandChange, `${data.demandSharePct.toFixed(1)}% of bill vs 30.0% review threshold`)}
+            </div>
+          </div>
+        </section>
+
+        <section class="result-card" data-section="savings-opportunities" data-savings-min="${Math.round(totalSavingsMin)}" data-savings-max="${Math.round(totalSavingsMax)}">
+          <h2>SAVINGS OPPORTUNITIES</h2>
+          <div class="result-content">
+            <ol class="savings-list">
+              ${savings.map(item => `
+                <li>
+                  <div class="meta-row"><span class="item-title">${item.title}</span><span class="badge yellow">${item.difficulty}</span></div>
+                  <p class="impact"><strong>Estimated annual savings:</strong> ${moneyFormatter.format(item.min)} – ${moneyFormatter.format(item.max)}</p>
+                  <p>${item.text}</p>
+                </li>
+              `).join("")}
+            </ol>
+          </div>
+        </section>
+
+        <section class="result-card" data-section="client-ready-summary-paragraph">
+          <h2>CLIENT-READY SUMMARY PARAGRAPH</h2>
+          <div class="result-content">
+            <p>${escapedClient}'s ${escapedPeriod} electricity bill from ${escapedUtility} totaled <strong>${moneyFormatter.format(data.totalBill)}</strong> for <strong>${numberFormatter.format(data.totalKwh)} kWh</strong>, resulting in an effective cost of <strong>${decimalMoneyFormatter.format(data.currentCostKwh)}/kWh</strong> against ${escapeHtml(locationBenchmarkText)}. The first-pass review shows a <strong>${Math.abs(data.costChangePct).toFixed(1)}%</strong> ${data.costChangePct >= 0 ? "increase" : "decrease"} from the prior month and delivery/demand-related charges of <strong>${moneyFormatter.format(data.delivery)}</strong>, or <strong>${data.demandSharePct.toFixed(1)}%</strong> of the bill.${data.contractEndDate !== "Not provided" ? ` The current supply contract date on file is <strong>${escapeHtml(data.contractEndDate)}</strong>.` : ""} For this ${escapedType} account with a ${escapedLoadProfile} profile, the most practical next steps are to reduce peak demand overlap, tighten HVAC and equipment schedules, and verify the rate and supply structure, with a preliminary annual savings opportunity of <strong>${moneyFormatter.format(totalSavingsMin)} – ${moneyFormatter.format(totalSavingsMax)}</strong>.</p>
+          </div>
+        </section>
+      `;
+    }
+
+    function showLoadingState() {
+      let index = 0;
+      analysisPanel.innerHTML = `
+        <div class="loading-state">
+          <div class="loading-card">
+            <div class="pulse" aria-hidden="true"></div>
+            <h2 id="loadingMessage">${loadingMessages[index]}</h2>
+            <p>The analysis engine is reviewing the bill details, cost structure, benchmark signals, and savings opportunities.</p>
+          </div>
+        </div>
+      `;
+      clearInterval(loadingInterval);
+      loadingInterval = setInterval(() => {
+        index = (index + 1) % loadingMessages.length;
+        const message = document.getElementById("loadingMessage");
+        if (message) message.textContent = loadingMessages[index];
+      }, 1500);
+    }
+
+    function stopLoadingState() {
+      clearInterval(loadingInterval);
+      loadingInterval = null;
+    }
+
+    function showError(message) {
+      stopLoadingState();
+      analysisPanel.innerHTML = `
+        <div class="error-card">
+          <h2>Analysis Request Failed</h2>
+          <div class="error-content">
+            <p><strong>The selected analysis provider could not complete the bill analysis.</strong></p>
+            <p>${escapeHtml(message)}</p>
+            <button class="retry-button" type="button" id="retryAnalysis">Retry Analysis</button>
+          </div>
+        </div>
+      `;
+      document.getElementById("retryAnalysis").addEventListener("click", () => form.requestSubmit());
+    }
+
+    function escapeHtml(value) {
+      return String(value)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+
+    function stripHtml(value) {
+      const div = document.createElement("div");
+      div.innerHTML = sanitizeHtml(String(value || ""));
+      return div.innerText.trim();
+    }
+
+    function truncateText(value, limit = 12000) {
+      const text = String(value || "").trim();
+      if (text.length <= limit) return text;
+      return `${text.slice(0, limit)}\n\n[Trimmed to ${limit.toLocaleString()} characters for browser performance.]`;
+    }
+
+    function sanitizeHtml(html) {
+      const template = document.createElement("template");
+      template.innerHTML = html;
+      template.content.querySelectorAll("script, iframe, object, embed, link, meta, style").forEach(node => node.remove());
+      template.content.querySelectorAll("*").forEach(node => {
+        [...node.attributes].forEach(attr => {
+          const name = attr.name.toLowerCase();
+          const value = attr.value.toLowerCase();
+          if (name.startsWith("on") || value.includes("javascript:")) node.removeAttribute(attr.name);
+        });
+      });
+      return template.innerHTML;
+    }
+
+    function normalizeProviderHtml(rawText) {
+      return rawText
+        .replace(/^```html\s*/i, "")
+        .replace(/^```\s*/i, "")
+        .replace(/```$/i, "")
+        .trim();
+    }
+
+    function renderResults(html) {
+      stopLoadingState();
+      const sanitized = sanitizeHtml(normalizeProviderHtml(html));
+      analysisPanel.innerHTML = `
+        <div class="results-stack" id="reportOutput">
+          ${sanitized}
+          <div class="copy-row">
+            <span class="copy-status" id="copyStatus" aria-live="polite"></span>
+            <button class="copy-button" type="button" id="copyReport">Copy Report</button>
+          </div>
+        </div>
+      `;
+      lastReportText = document.getElementById("reportOutput").innerText.trim();
+
+      const savingsSection = analysisPanel.querySelector('[data-section="savings-opportunities"], [data-savings-min]');
+      const min = parseNumber(savingsSection?.getAttribute("data-savings-min"));
+      const max = parseNumber(savingsSection?.getAttribute("data-savings-max"));
+      updateSavingsMetric(min, max);
+
+      document.getElementById("copyReport").addEventListener("click", copyReport);
+      analysisPanel.scrollTo({ top: 0, behavior: "smooth" });
+      analysisPanel.focus({ preventScroll: true });
+    }
+
+    async function copyReport() {
+      const status = document.getElementById("copyStatus");
+      try {
+        await navigator.clipboard.writeText(lastReportText);
+        status.textContent = "Report copied";
+        setTimeout(() => { status.textContent = ""; }, 2200);
+      } catch {
+        status.textContent = "Copy unavailable in this browser";
+      }
+    }
+
+    async function callAnthropic(data) {
+      activeApiKey = data.apiKey;
+      const response = await fetch(data.apiEndpoint, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-api-key": activeApiKey,
+          "anthropic-version": ANTHROPIC_VERSION,
+          "anthropic-dangerous-direct-browser-access": "true"
+        },
+        body: JSON.stringify({
+          model: data.modelName,
+          max_tokens: 2000,
+          system: buildSystemPrompt(),
+          messages: [
+            {
+              role: "user",
+              content: buildUserMessage(data)
+            }
+          ]
+        })
+      });
+
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        const apiMessage = payload?.error?.message || payload?.message || `HTTP ${response.status}`;
+        throw new Error(apiMessage);
+      }
+
+      const text = payload?.content
+        ?.filter(block => block.type === "text")
+        .map(block => block.text)
+        .join("\n")
+        .trim();
+
+      if (!text) throw new Error("The provider returned an empty response. Please retry the request.");
+      return text;
+    }
+
+    async function callOpenAiCompatible(data) {
+      activeApiKey = data.apiKey;
+      const headers = {
+        "Content-Type": "application/json"
+      };
+      if (activeApiKey) headers.Authorization = `Bearer ${activeApiKey}`;
+      if (data.provider === "openrouter") {
+        headers["HTTP-Referer"] = window.location.href;
+        headers["X-Title"] = "Energy Bill Intelligence Tool";
+      }
+
+      const response = await fetch(data.apiEndpoint, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({
+          model: data.modelName,
+          max_tokens: 2000,
+          messages: [
+            { role: "system", content: buildSystemPrompt() },
+            { role: "user", content: buildUserMessage(data) }
+          ]
+        })
+      });
+
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        const apiMessage = payload?.error?.message || payload?.message || `HTTP ${response.status}`;
+        throw new Error(apiMessage);
+      }
+
+      const text = payload?.choices?.[0]?.message?.content
+        || payload?.choices?.[0]?.text
+        || payload?.output_text
+        || payload?.content;
+
+      if (!text) throw new Error("The provider returned an empty response. Please retry the request.");
+      return Array.isArray(text) ? text.map(item => item.text || item).join("\n") : String(text);
+    }
+
+    async function runAnalysisProvider(data) {
+      requireProviderConfig(data);
+      if (data.provider === "demo") {
+        return new Promise(resolve => {
+          setTimeout(() => resolve(buildLocalAnalysis(data)), 1300);
+        });
+      }
+      if (data.provider === "anthropic") return callAnthropic(data);
+      return callOpenAiCompatible(data);
+    }
+
+    function isReadableReferenceFile(file) {
+      const name = file.name.toLowerCase();
+      return /\.(txt|csv|json|md|html|htm)$/.test(name)
+        || /^text\//.test(file.type)
+        || file.type === "application/json";
+    }
+
+    function renderCompanyFileList() {
+      const list = document.getElementById("companyFileList");
+      if (!companyReferenceFiles.length) {
+        list.innerHTML = "<li><span>No company files loaded</span><span>Optional</span></li>";
+        return;
+      }
+      list.innerHTML = companyReferenceFiles.map(file => `
+        <li>
+          <span>${escapeHtml(file.name)}</span>
+          <span>${escapeHtml(file.status)}</span>
+        </li>
+      `).join("");
+    }
+
+    function handleCompanyDocs(event) {
+      const files = Array.from(event.target.files || []);
+      const knowledge = document.getElementById("companyKnowledge");
+      if (!files.length) return;
+
+      files.forEach(file => {
+        const record = {
+          name: file.name,
+          size: file.size,
+          status: isReadableReferenceFile(file) ? "Reading" : "Listed only",
+          text: ""
+        };
+        companyReferenceFiles.push(record);
+
+        if (!isReadableReferenceFile(file)) {
+          record.status = "Unsupported for single-file parsing";
+          renderCompanyFileList();
+          return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = () => {
+          record.text = truncateText(String(reader.result || ""), 8000);
+          record.status = "Loaded";
+          const current = knowledge.value.trim();
+          knowledge.value = `${current ? `${current}\n\n` : ""}--- ${file.name} ---\n${record.text}`.trim();
+          renderCompanyFileList();
+        };
+        reader.onerror = () => {
+          record.status = "Read failed";
+          renderCompanyFileList();
+        };
+        reader.readAsText(file);
+      });
+
+      renderCompanyFileList();
+      event.target.value = "";
+    }
+
+    function clearCompanyDocs() {
+      companyReferenceFiles = [];
+      document.getElementById("companyKnowledge").value = "";
+      renderCompanyFileList();
+    }
+
+    function clearAllEntries() {
+      stopLoadingState();
+      form.reset();
+      companyReferenceFiles = [];
+      lastReportText = "";
+      activeApiKey = "";
+      document.querySelectorAll(".error").forEach(el => el.classList.remove("error"));
+      document.querySelectorAll(".error-message").forEach(el => { el.textContent = ""; });
+      document.querySelectorAll("#modelName, #apiEndpoint").forEach(el => {
+        el.dataset.userEdited = "";
+      });
+      document.getElementById("historyData").value = "";
+      document.getElementById("companyKnowledge").value = "";
+      document.getElementById("exportStatus").textContent = "";
+      renderCompanyFileList();
+      populateDateDropdowns();
+      updateProviderFields();
+      setFormView("core");
+      analysisPanel.innerHTML = `
+        <div class="empty-state">
+          <div class="empty-card">
+            <div class="empty-icon" aria-hidden="true">REPORT</div>
+            <h2>Ready for Bill Review</h2>
+            <p>Enter bill details and click Run AI Analysis to generate your client-ready energy report.</p>
+          </div>
+        </div>
+      `;
+      updateMetrics();
+    }
+
+    function excelCell(value) {
+      return escapeHtml(value === null || value === undefined || value === "" ? "Not provided" : value);
+    }
+
+    function tableRows(rows) {
+      return rows.map(row => `<tr>${row.map(cell => `<td>${excelCell(cell)}</td>`).join("")}</tr>`).join("");
+    }
+
+    function checked(id) {
+      return Boolean(document.getElementById(id)?.checked);
+    }
+
+    function on(id, event, handler) {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener(event, handler);
+      return el;
+    }
+
+    function buildExcelHtml(data) {
+      const reportText = stripHtml(document.getElementById("reportOutput")?.innerHTML || lastReportText || "Run analysis to include the full AI/demo report.");
+      const workbookTitle = data.excelTitle || "Energy Bill Intelligence Summary";
+      const sections = [];
+      const metrics = [
+        ["Metric", "Value"],
+        ["Cost per kWh", data.currentCostKwh ? decimalMoneyFormatter.format(data.currentCostKwh) : "Not provided"],
+        ["Demand / Delivery Share", `${data.demandSharePct.toFixed(1)}%`],
+        ["Month-over-Month Cost Change", `${data.costChangePct.toFixed(1)}%`],
+        ["Year-over-Year Cost Change", data.sameMonthLy ? `${((data.totalBill - data.sameMonthLy) / data.sameMonthLy * 100).toFixed(1)}%` : "Not provided"],
+        ["Projected Annual Cost", moneyFormatter.format(data.totalBill * 12)],
+        ["Annualized kWh per sq ft", data.annualKwhPerSqft ? data.annualKwhPerSqft.toFixed(1) : "Not provided"],
+        ["State Benchmark", data.locationIntel?.label || "Not provided"],
+        ["State Benchmark Variance", data.locationIntel?.commercialRate ? `${data.stateBenchmarkDeltaPct.toFixed(1)}%` : "Not provided"]
+      ];
+
+      sections.push(`
+        <h1>${excelCell(workbookTitle)}</h1>
+        <table>
+          ${tableRows([
+            ["Prepared For", data.preparedFor],
+            ["Prepared By", data.preparedBy],
+            ["Objective", data.excelObjective],
+            ["Client", data.clientName],
+            ["Business Type", data.businessType],
+            ["Billing Period", `${data.billingMonth} ${data.billingYear}`],
+            ["Generated", new Date().toLocaleString()]
+          ])}
+        </table>
+      `);
+
+      if (checked("exportInputs")) {
+        sections.push(`
+          <h2>Bill Inputs</h2>
+          <table>
+            ${tableRows([
+              ["Field", "Value"],
+              ["Location / State", data.locationState],
+              ["Utility Provider", data.utilityProvider],
+              ["Rate Plan", data.ratePlan],
+              ["Total Bill", moneyFormatter.format(data.totalBill)],
+              ["Total kWh", numberFormatter.format(data.totalKwh)],
+              ["Peak Demand kW", numberFormatter.format(data.peakDemand)],
+              ["Supply Charge", moneyFormatter.format(data.supply)],
+              ["Delivery Charge", moneyFormatter.format(data.delivery)],
+              ["Taxes and Fees", moneyFormatter.format(data.taxes)],
+              ["Facility Size", data.facilitySize ? `${numberFormatter.format(data.facilitySize)} sq ft` : "Not provided"],
+              ["Operating Schedule", `${data.operatingDays || "Not provided"} days/week, ${data.dailyHours || "Not provided"} hours/day`],
+              ["Load Profile", data.loadProfile],
+              ["Supplier Rate", data.supplierRate ? `${data.supplierRate}/kWh` : "Not provided"],
+              ["Demand Rate", data.demandRate ? `${moneyFormatter.format(data.demandRate)}/kW` : "Not provided"],
+              ["Contract End Date", data.contractEndDate],
+              ["Contract Notes", data.contractNotes]
+            ])}
+          </table>
+        `);
+      }
+
+      if (checked("exportMetrics")) {
+        sections.push(`<h2>Calculated Metrics</h2><table>${tableRows(metrics)}</table>`);
+      }
+
+      if (checked("exportHistory")) {
+        const historyRows = data.historyRows.length
+          ? [["Month", "Total", "kWh", "Peak kW"], ...data.historyRows.map(row => [row.month, row.total, row.kwh, row.peakKw])]
+          : [["Month", "Total", "kWh", "Peak kW"], ["No history loaded", "", "", ""]];
+        sections.push(`<h2>12-Month History</h2><table>${tableRows(historyRows)}</table>`);
+      }
+
+      if (checked("exportAnalysis")) {
+        sections.push(`
+          <h2>Analysis Report</h2>
+          <table>${tableRows([["Report Text"], [reportText]])}</table>
+        `);
+      }
+
+      if (checked("exportCompanyGuidance")) {
+        sections.push(`
+          <h2>Company Guidance</h2>
+          <table>
+            ${tableRows([
+              ["Uploaded Files", data.companyReferenceFiles.length ? data.companyReferenceFiles.map(file => `${file.name} (${file.status})`).join("; ") : "None"],
+              ["Guidance", data.companyKnowledge || "Not provided"],
+              ["Workbook Questions", data.excelQuestions]
+            ])}
+          </table>
+        `);
+      }
+
+      if (checked("exportActions")) {
+        sections.push(`
+          <h2>Action Tracker</h2>
+          <table>
+            ${tableRows([
+              ["Priority", "Action", "Owner", "Status", "Target Date"],
+              ["High", "Review demand peak interval and controllable loads", "", "Open", ""],
+              ["Medium", "Validate tariff and supplier contract terms", "", "Open", ""],
+              ["Medium", "Confirm utility incentive eligibility", "", "Open", ""],
+              ["Low", "Schedule follow-up after next bill cycle", "", "Open", ""]
+            ])}
+          </table>
+        `);
+      }
+
+      return `
+        <html>
+          <head>
+            <meta charset="UTF-8">
+            <style>
+              body { font-family: Arial, sans-serif; color: #172033; }
+              h1 { background: #1A2B4A; color: #FFFFFF; padding: 12px; }
+              h2 { color: #1A2B4A; border-bottom: 2px solid #1A2B4A; padding-top: 18px; }
+              table { border-collapse: collapse; width: 100%; margin-bottom: 18px; }
+              td, th { border: 1px solid #CBD5E1; padding: 8px; vertical-align: top; }
+              tr:first-child td { background: #EAF1FF; font-weight: bold; }
+            </style>
+          </head>
+          <body>${sections.join("")}</body>
+        </html>
+      `;
+    }
+
+    function exportExcelWorkbook() {
+      const status = document.getElementById("exportStatus");
+      try {
+        const data = collectBillData();
+        if (!data.clientName || !data.businessType || !data.totalBill || !data.totalKwh) {
+          status.style.color = "var(--danger)";
+          status.textContent = "Complete client name, business type, total bill, and kWh before exporting.";
+          return;
+        }
+        const html = buildExcelHtml(data);
+        const blob = new Blob([html], { type: "application/vnd.ms-excel;charset=utf-8" });
+        const safeClient = (data.clientName || "energy-bill").replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").toLowerCase();
+        const link = document.createElement("a");
+        const url = URL.createObjectURL(blob);
+        link.href = url;
+        link.download = `${safeClient}-energy-bill-intelligence.xls`;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        status.style.color = "var(--success)";
+        status.textContent = "Excel-ready workbook exported.";
+      } catch (error) {
+        status.style.color = "var(--danger)";
+        status.textContent = `Export failed: ${error.message || "Unexpected error"}`;
+      }
+    }
+
+    function loadSampleBill() {
+      const sample = {
+        clientName: "Hudson Table & Grill",
+        businessType: "Restaurant",
+        locationState: "New York",
+        employees: "48",
+        facilitySize: "6,500",
+        operatingDays: "7",
+        dailyHours: "14",
+        loadProfile: "Refrigeration-heavy",
+        billingMonth: "August",
+        billingYear: String(new Date().getFullYear()),
+        totalBill: "18,742.50",
+        totalKwh: "118,600",
+        peakDemand: "312",
+        supplyCharge: "8,420.25",
+        deliveryCharge: "7,980.40",
+        taxesFees: "2,341.85",
+        priorMonthTotal: "15,860.00",
+        priorMonthKwh: "105,400",
+        sameMonthLastYearTotal: "14,920.00",
+        utilityProvider: "Con Edison",
+        ratePlan: "SC-9 General Large",
+        supplierRate: "0.112",
+        demandRate: "28.50",
+        contractEndDate: "2026-11-30",
+        contractNotes: "Fixed supplier energy rate through November 2026. Review renewal window 90 days before expiration. Delivery charges include demand-based components.",
+        historyData: sampleHistory,
+        companyKnowledge: "Preferred consulting style: quantify all savings ranges, separate operational quick wins from contract/rate actions, and use CFO-ready language. Prioritize demand management, supply procurement review, utility incentive eligibility, and controls optimization before capital-intensive recommendations.",
+        excelTitle: "Hudson Table & Grill Energy Bill Intelligence Summary",
+        preparedFor: "Ownership and Operations Leadership",
+        preparedBy: "Commercial Energy Management Team",
+        excelObjective: "Executive client summary",
+        excelQuestions: "Highlight the highest-impact low-disruption recommendations and call out contract renewal timing.",
+        deregulatedMarket: "Yes"
+      };
+
+      Object.entries(sample).forEach(([key, value]) => {
+        if (key === "deregulatedMarket") {
+          document.querySelector(`input[name="deregulatedMarket"][value="${value}"]`).checked = true;
+          return;
+        }
+        const el = document.getElementById(key);
+        if (el) el.value = value;
+      });
+
+      document.querySelectorAll(".error").forEach(el => el.classList.remove("error"));
+      document.querySelectorAll(".error-message").forEach(el => { el.textContent = ""; });
+      updateMetrics();
+    }
+
+    function loadHistorySample() {
+      document.getElementById("historyData").value = sampleHistory;
+      updateMetrics();
+    }
+
+    function importHistoryCsv(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        document.getElementById("historyData").value = String(reader.result || "");
+        updateMetrics();
+      };
+      reader.readAsText(file);
+    }
+
+    function applyBusinessDefaults(force = false) {
+      const businessType = getValue("businessType") || "Other";
+      const defaults = businessDefaults[businessType] || businessDefaults.Other;
+      Object.entries(defaults).forEach(([key, value]) => {
+        const el = document.getElementById(key);
+        const isDefaultLoadProfile = key === "loadProfile" && el?.value === "Mixed commercial load";
+        if (el && (force || !el.value.trim() || isDefaultLoadProfile)) {
+          el.value = typeof value === "number" ? numberFormatter.format(value) : value;
+        }
+      });
+      updateMetrics();
+    }
+
+    function bindEvents() {
+      const providerSelect = document.getElementById("analysisProvider");
+      const modelName = document.getElementById("modelName");
+      const apiEndpoint = document.getElementById("apiEndpoint");
+
+      providerSelect.addEventListener("change", () => {
+        modelName.dataset.userEdited = "";
+        apiEndpoint.dataset.userEdited = "";
+        updateProviderFields();
+      });
+      modelName.addEventListener("input", () => {
+        modelName.dataset.userEdited = "true";
+      });
+      apiEndpoint.addEventListener("input", () => {
+        apiEndpoint.dataset.userEdited = "true";
+      });
+
+      document.querySelectorAll("[data-form-view]").forEach(button => {
+        button.addEventListener("click", () => {
+          setFormView(button.dataset.formView);
+        });
+      });
+
+      document.querySelectorAll("[data-number]").forEach(input => {
+        input.addEventListener("input", updateMetrics);
+        input.addEventListener("focus", () => {
+          input.value = input.value.replace(/,/g, "");
+        });
+        input.addEventListener("blur", () => {
+          formatInputNumber(input);
+          updateMetrics();
+        });
+      });
+
+      ["businessType", "clientName", "totalBill", "totalKwh"].forEach(id => {
+        document.getElementById(id).addEventListener("input", () => {
+          const error = document.querySelector(`[data-error-for="${id}"]`);
+          document.getElementById(id).classList.remove("error");
+          if (error) error.textContent = "";
+        });
+      });
+
+      on("loadSample", "click", loadSampleBill);
+      on("clearEntries", "click", clearAllEntries);
+      on("loadHistorySample", "click", loadHistorySample);
+      on("historyCsv", "change", importHistoryCsv);
+      on("historyData", "input", updateMetrics);
+      on("companyDocs", "change", handleCompanyDocs);
+      on("clearCompanyDocs", "click", clearCompanyDocs);
+      on("exportExcel", "click", exportExcelWorkbook);
+      on("locationState", "input", updateMetrics);
+      on("businessType", "change", () => {
+        applyBusinessDefaults(false);
+        updateMetrics();
+      });
+
+      form.addEventListener("submit", async event => {
+        event.preventDefault();
+        if (!validateForm()) return;
+        const data = collectBillData();
+        runButton.disabled = true;
+        runButton.textContent = "Running Analysis...";
+        showLoadingState();
+
+        try {
+          const html = await runAnalysisProvider(data);
+          renderResults(html);
+        } catch (error) {
+          showError(error.message || "An unexpected error occurred.");
+        } finally {
+          runButton.disabled = false;
+          runButton.textContent = "Run AI Analysis →";
+        }
+      });
+
+      window.addEventListener("resize", () => {
+        window.requestAnimationFrame(updateMetrics);
+      });
+    }
+
+    populateDateDropdowns();
+    bindEvents();
+    updateProviderFields();
+    setFormView("core");
+    updateMetrics();
+  </script>
+</body>
+</html>
